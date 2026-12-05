@@ -1,0 +1,44 @@
+[
+  {
+    "slug": "aanya", "name": "Aanya", "birthday": "2002-05-15", "gender": "woman",
+    "bio": "Designing interfaces, finding good coffee, and turning tiny ideas into weekend projects. Fictional demo profile.",
+    "prompt": "Teach me something you could talk about for hours.",
+    "interests": ["design", "development", "food"], "communities": ["designers", "developers"],
+    "intention": "figuring_it_out", "likes_target": true
+  },
+  {
+    "slug": "riya", "name": "Riya", "birthday": "2003-07-20", "gender": "woman",
+    "bio": "Sunset photo walks, spontaneous trips, and a playlist for every mood. Fictional demo profile.",
+    "prompt": "Our first plan: chai and a photo walk?",
+    "interests": ["photography", "travel", "music"], "communities": ["photography", "music"],
+    "intention": "casual", "likes_target": false
+  },
+  {
+    "slug": "tara", "name": "Tara", "birthday": "2001-02-12", "gender": "woman",
+    "bio": "Usually sketching in a bookshop or recommending a film you have already seen. Fictional demo profile.",
+    "prompt": "Tell me the book you wish you could read again for the first time.",
+    "interests": ["design", "books", "film"], "communities": ["designers"],
+    "intention": "relationship", "likes_target": false
+  },
+  {
+    "slug": "ishaan", "name": "Ishaan", "birthday": "2001-04-09", "gender": "man",
+    "bio": "Building side projects, learning guitar, and searching for the best dosa nearby. Fictional demo profile.",
+    "prompt": "A project we could build together in one weekend?",
+    "interests": ["development", "music", "food"], "communities": ["developers", "music"],
+    "intention": "figuring_it_out", "likes_target": true
+  },
+  {
+    "slug": "kabir", "name": "Kabir", "birthday": "2000-08-03", "gender": "man",
+    "bio": "Badminton after work, co-op games after dinner, and competitive board-game Sundays. Fictional demo profile.",
+    "prompt": "Pick a game. Loser buys the next round of coffee.",
+    "interests": ["sports", "gaming", "food"], "communities": ["sports", "gaming"],
+    "intention": "figuring_it_out", "likes_target": false
+  },
+  {
+    "slug": "dev", "name": "Dev", "birthday": "2002-06-18", "gender": "nonbinary",
+    "bio": "Creative coding, tiny animations, and playlists for long walks. Always up for making something together. Fictional demo profile.",
+    "prompt": "Show me the last thing you made just for fun.",
+    "interests": ["development", "design", "music"], "communities": ["developers", "designers"],
+    "intention": "figuring_it_out", "likes_target": true
+  }
+]

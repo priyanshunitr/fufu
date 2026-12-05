@@ -52,6 +52,16 @@ Press `w` for web, `a` for an Android emulator, or use a compatible Expo Go/deve
 
 The API listens on port 8080. [Readiness](http://localhost:8080/health/ready) checks PostgreSQL; [liveness](http://localhost:8080/health/live) checks the server. Startup refuses unapplied or altered migrations.
 
+### Demo profiles for the emulator
+
+After onboarding your test account and enabling its dating profile, run from `backend/`:
+
+```powershell
+go run ./cmd/seed-demo -target-email android.alex.20261205@example.test
+```
+
+Replace the email with your synthetic `@example.test` account. Reload the app to see six fictional profiles with photos. **Aanya, Ishaan, and Dev** already like the target account, so a right swipe creates a mutual match. See [demo profiles](docs/demo-profiles.md) for preferences, repeat runs, and two-sided chat testing.
+
 ## Environment files and devices
 
 Backend/database secrets belong in `backend/.env`. Compose reads this file through `--env-file backend/.env`; the API loads it when launched from `backend/`. No root env file is required.
@@ -114,7 +124,7 @@ The rehearsal uses separate volumes, API [localhost:8090](http://localhost:8090/
 frontend/src/app/           Expo Router screens
 frontend/src/features/      Auth, communities, dating and chat
 frontend/src/lib/           API client and data hooks
-backend/cmd/                API, migrate, worker, admin and healthcheck commands
+backend/cmd/                API, migrate, worker, admin, healthcheck and seed-demo commands
 backend/internal/app/       Authenticated application routes and integration tests
 backend/migrations/         Embedded, checksummed SQL migrations
 docs/                       Product rules, API notes and operations
