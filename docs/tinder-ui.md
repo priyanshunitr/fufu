@@ -1,5 +1,7 @@
 # Tinder-style mobile interface verification
 
+Historical pre-migration QA. The current app uses plain React Native; see [Android setup](android-release.md).
+
 Date: 5 December 2026. Runtime: Expo SDK 58 / React Native 0.88, Pixel_8a Android 14 emulator, local Go API and PostgreSQL.
 
 ## Implemented

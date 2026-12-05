@@ -1,10 +1,23 @@
-# Android release APK
+# Android Studio and standalone APK
 
-The standalone app uses `https://fufu-ofqd.onrender.com` for its API. It does not need Expo Go, Metro, a running local backend, or an Expo account. Neon and Cloudinary remain server-side services; their credentials are never included in the app.
+The app is plain React Native 0.88.1. Android source is checked in and must not be regenerated. The default API is `https://fufu-ofqd.onrender.com`; Neon and Cloudinary credentials remain on the backend.
 
-## Build on this Windows computer
+## Run directly in Android Studio
 
-Install the frontend dependencies with `npm ci` in `frontend/` first. From the repository root, run:
+1. Run `npm ci` in `frontend` after cloning or changing dependencies.
+2. Open **D:\developer\fufu\frontend\android** in Android Studio.
+3. Set Gradle JDK to the bundled JDK 21, let Gradle sync, and select an emulator/device.
+4. Select the **app** run configuration and **debug** build variant, then press **Run**.
+
+The default debug variant embeds JavaScript and fonts, so Metro is not required. Rebuild/Run after changing JavaScript. From a terminal with `ANDROID_HOME` and `JAVA_HOME` configured, `npm run android` does the same build/install.
+
+For optional Fast Refresh, use `npm start` in one terminal and `npm run android:metro` in another (or select **metroDebug** in Studio). This is the standard React Native Metro server.
+
+A debug build cannot update a release-signed installation. Use the signed release script below when updating the previously distributed APK; do not uninstall it just to bypass a signature mismatch.
+
+## Build a signed release on this computer
+
+From the repository root, after `npm ci` in `frontend`:
 
 ```powershell
 ./scripts/build-android.ps1 `
@@ -13,38 +26,31 @@ Install the frontend dependencies with `npm ci` in `frontend/` first. From the r
   -JavaHome 'C:\Program Files\Android\Android Studio\jbr'
 ```
 
-The current Expo 58 / React Native 0.88 toolchain uses JDK 21, Android SDK platform/build tools 37, and NDK 27.1.12297006. Gradle can download missing SDK packages when their licenses have been accepted. The first native build also downloads Gradle and Maven dependencies.
+The toolchain uses JDK 21, Android SDK/build tools 37, target SDK 36, NDK 27.1.12297006, and Gradle 9.4.1. The first native build downloads dependencies. Native compilation is bounded to one Gradle worker and two Ninja jobs; retain the CMake object-path limit of 250 for Windows.
 
-The script runs one Gradle worker with Kotlin compilation in-process. A config plugin caps Ninja at two compiler/linker jobs per module to avoid exhausting Windows memory; Gradle's worker limit alone does not constrain Ninja. It also limits CMake object paths to 250 characters, keeping generated filenames within the older SDK-bundled Ninja's Windows path limit while leaving room for generated component names.
+The script uses the existing signing key, builds and verifies the APK, and writes `artifacts/android/fufu-1.0.1.apk` plus `release.json`. Package ID remains `com.priyanshunitr.fufu`; version is 1.0.1 / code 2. It includes arm64-v8a phones and x86_64 emulators. Release traffic requires HTTPS.
 
-The script generates the Android project through Expo, builds a release with bundled JavaScript, verifies its signature, and writes:
+## Signing, configuration, and updates
 
-- `artifacts/android/fufu-1.0.0.apk`
-- `artifacts/android/release.json` with the API origin, package/version, file size, architectures and SHA-256 checksum.
+Back up both `frontend/.local/android-signing/fufu-release.jks` and `credentials.json` privately. Keep the same key/package for updates. Increase `versionCode` and `versionName` in `frontend/android/app/build.gradle` for each distributed update. Release tasks refuse missing credentials and never fall back to debug signing.
 
-The package is `com.priyanshunitr.fufu`, version 1.0.0 / version code 1. This APK includes `arm64-v8a` for 64-bit Android phones and `x86_64` for the emulator. It does not include 32-bit Android architectures. Release traffic requires HTTPS.
+`frontend/src/config.ts` holds the default public API origin. `-ApiUrl` temporarily overrides it for a release and restores the file afterwards. For local development, set `http://10.0.2.2:8080` for the Android emulator, or your computer's LAN IP for a physical phone, then rebuild. Never add backend secrets to this file.
 
-## Signing and updates
+Native sessions now use Android Keystore/iOS Keychain through react-native-keychain. Existing Expo installations need to sign in again once; server-side accounts, photos, matches, messages, and preferences are retained.
 
-The first build generates a dedicated release key under `frontend/.local/android-signing/`. Back up **both** `fufu-release.jks` and `credentials.json` in private, durable storage. They are ignored by Git, as are generated native projects and APK artifacts. Never share the credentials file with APK testers.
-
-Keep this signing key and package name for future updates. Increase `expo.android.versionCode` in `frontend/app.json` for each distributed update. The build script refuses incomplete signing files; the config plugin refuses a release without its signing environment rather than falling back to the Expo template's debug key.
-
-An API origin change requires a new APK build. Use `-ApiUrl` to select another HTTPS origin. Do not add backend `.env` variables or private provider keys to the frontend.
-
-## Install and test
-
-Copy the APK to an Android device and open it to install, allowing installation from that file source when Android prompts. On a connected emulator/device, installation can also be performed with:
+## Install
 
 ```powershell
-& 'D:\Android\Sdk\platform-tools\adb.exe' install -r './artifacts/android/fufu-1.0.0.apk'
+& 'D:\Android\Sdk\platform-tools\adb.exe' install -r './artifacts/android/fufu-1.0.1.apk'
 ```
 
-Sign in with an email/password account, or create a new account. Accounts originally created with code-free local login need an operator-assisted password setup; see [authentication](authentication.md). They cannot be claimed simply by re-registering the same email.
+Sign in with an email/password account. Accounts created under code-free development login need operator-assisted password setup; see [authentication](authentication.md). If the hosted API is asleep, retry after it wakes.
 
-If the Render service is on the free plan, an idle service can take about a minute to wake up. The app may show a timeout during that first request; retry after it wakes. See [Render's idle service behavior](https://render.com/docs/free#spinning-down-on-idle).
+## iOS and web
 
-Physical-device QA and store submission are separate from producing this APK. Hosting/worker operations remain in the [hosting handoff](hosting-handoff.md).
+The matching plain React Native iOS project is checked in. On macOS, install the Gemfile dependencies, run `bundle exec pod install` in `frontend/ios`, then open `fufu.xcworkspace`. iOS native compilation must be verified on a Mac. Web remains available through `npm run web` and `npm run build:web`.
+
+The build record below is historical and describes the pre-migration APK.
 
 ## Verified build — 2026-12-05
 

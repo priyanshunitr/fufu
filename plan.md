@@ -36,7 +36,7 @@ These make the project concrete but can be revised before their implementation:
 - Verify control of a regular email inbox; no institute-domain restriction.
 - Allow private one-to-one messaging after a mutual dating match.
 - Launch a small, invited campus beta before a wider release.
-- Keep the existing Expo/TypeScript frontend and Go `net/http`/`pgx` foundation.
+- Use plain React Native/TypeScript and the existing Go `net/http`/`pgx` foundation. Expo was removed at the owner's request on 2026-12-06.
 
 An institute email proves control of that address, not age, identity, or necessarily current student status. The app must accurately describe what its verification badge means. Do not imply official institute affiliation.
 
@@ -78,7 +78,7 @@ Assess each later feature against beta feedback and moderation capacity before a
 
 ### Complete
 
-- [x] React Native application with Expo, TypeScript, and a welcome screen.
+- [x] React Native application with TypeScript and a welcome screen (initial Expo scaffold later migrated to plain React Native).
 - [x] Go API with environment configuration and graceful shutdown.
 - [x] PostgreSQL connection pool and Docker Compose database.
 - [x] `GET /health/live` and `GET /health/ready`.
@@ -247,8 +247,8 @@ Design work must include small-screen layouts, large-text support, keyboard hand
 
 | Area | Direction |
 | --- | --- |
-| Mobile/frontend | Existing React Native + Expo + TypeScript |
-| Navigation | Add Expo Router when introducing multiple screens; required by `frontend/AGENTS.md` |
+| Mobile/frontend | Plain React Native + TypeScript |
+| Navigation | React Navigation native stack and bottom tabs; explicit screen catalog in `frontend/App.tsx` |
 | API | One modular Go application using the existing HTTP server |
 | Database | PostgreSQL with `pgx`, versioned migrations, foreign keys, and transactions |
 | Files | Private object storage for profile photos; provider to be selected |
@@ -263,7 +263,9 @@ Keep the first release in a modular monolith. Introduce additional infrastructur
 
 ```text
 frontend/src/
-  app/                 Expo Router routes and layouts
+  screens/             Explicitly registered React Navigation screens
+  navigation/          Route catalog and navigation helpers
+  platform/            Native and web storage, images, photo picker
   features/
     auth/
     profiles/
@@ -276,9 +278,9 @@ frontend/src/
   theme/               Colors, spacing, typography
 ```
 
-The current `App.tsx` entry and welcome screen remain the starting point. Migrate them deliberately when Router is introduced; do not assume Router is already installed. Choose a server-state/cache approach before the first paginated feed, and clear private cached data on logout/account switch.
+`App.tsx` registers every screen explicitly. Native projects are owned source in `frontend/android` and `frontend/ios`. Preserve feature hooks and clear private cached data on logout/account switch.
 
-Expo Router provides file-based navigation across native and web. [Expo Router introduction](https://docs.expo.dev/router/introduction/)
+React Navigation handles native and web routes. Android Studio debug embeds JavaScript; Metro is optional through the metroDebug variant. See [Android setup](docs/android-release.md).
 
 ### Backend organization
 
@@ -308,7 +310,7 @@ Add domain packages as their features are built. Keep request parsing, business 
 ### Sessions, media, and configuration
 
 - Proposed session model: random opaque session tokens, with only token hashes stored on the server and explicit expiry/revocation.
-- Native apps store session credentials in Expo SecureStore, which supports encrypted local key-value storage. [SDK 58 SecureStore](https://docs.expo.dev/versions/v58.0.0/sdk/securestore/)
+- Native apps store session credentials through react-native-keychain using Android Keystore/iOS Keychain. Browser sessions remain HttpOnly cookies.
 - For web, use Secure/HttpOnly cookies in production with a defined SameSite and CSRF policy. Native bearer-token and browser-cookie flows must share the same authorization rules.
 - Extend the existing CORS middleware for the implemented write methods and browser session flow; configure exact allowed origins.
 - Authorize photo upload and retrieval server-side; validate file type/size, strip metadata, and use bounded, expiring access to private files.

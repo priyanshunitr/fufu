@@ -33,7 +33,7 @@ Migrations are forward-only and checked for modification. Back up before migrati
 - Named moderation/support owner, response targets, appeal verification and incident procedure operating.
 - Final privacy/retention notice, backup deletion policy and support contact reflected in the app; current copy explicitly describes a local build.
 - Android physical-device QA; iOS device QA before offering iOS. Exercise permissions, photo selection, background/foreground chat, offline/retry, accessibility, screen sizes and keyboard behavior.
-- Signed development/release builds under the owner's Expo/store accounts, with chosen application identifiers and real API endpoint. Cloud builds and store submissions have not been run.
+- Signed local Android builds use the owner's existing release key and package ID. Store submissions have not been run; no Expo account or cloud build is required.
 - Crash/error reporting and actionable API/database/mail/worker/moderation alerts configured without logging sensitive content.
 - Current store rules, age rating, user-generated-content controls and deletion requirements reviewed before submission.
 - Synthetic QA content confined to test environments; explicit beta consent and a small invited adult cohort.

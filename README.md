@@ -1,6 +1,6 @@
 # fufu
 
-A campus-inspired dating and interest-community app, open beyond NIT Rourkela. React Native/Expo frontend, Go API, Neon PostgreSQL database.
+A campus-inspired dating and interest-community app, open beyond NIT Rourkela. Plain React Native frontend, Go API, Neon PostgreSQL database.
 
 **MVP implemented:** email/password sign-in and adult onboarding; interest communities; joined feeds, posts and threaded discussions; reactions; optional dating profiles and reciprocal discovery; mutual matches; private text chat; notifications; blocking, reporting and scoped moderation; support and account deletion. Code-free email sign-in remains an optional local development mode.
 
@@ -42,15 +42,15 @@ cd backend
 go run ./cmd/worker
 ```
 
-In a frontend terminal:
+For the local web preview, set `API_ORIGIN` in `frontend/src/config.ts` to `http://localhost:8080` first. The checked-in default points to the hosted API for Android. In a frontend terminal:
 
 ```powershell
 cd frontend
 npm ci
-npm start
+npm run web
 ```
 
-Press `w` for web, `a` for an Android emulator, or use a compatible Expo Go/development build on a phone. The browser preview normally uses [localhost:8081](http://localhost:8081). With `AUTH_MODE=password`, create an account with an email and a password of at least 12 characters, then enter your name and birthday. No email code is needed. Use synthetic addresses such as `demo@example.test`. See [password authentication](docs/authentication.md) to set passwords for existing test accounts. `AUTH_MODE=local` retains email-only sign-in in development; `AUTH_MODE=email_code` explicitly selects the old email-code flow with Mailpit/provider delivery.
+For Android, open `frontend/android` in Android Studio, let Gradle sync, select a device and press **Run**. The default `debug` variant bundles JavaScript and uses the hosted API; no development server is required. See [Android setup and builds](docs/android-release.md). The web preview uses [localhost:8081](http://localhost:8081). With `AUTH_MODE=password`, create an account with an email and a password of at least 12 characters, then enter your name and birthday. No email code is needed. Use synthetic addresses such as `demo@example.test`. See [password authentication](docs/authentication.md) to set passwords for existing test accounts. `AUTH_MODE=local` retains email-only sign-in in development; `AUTH_MODE=email_code` explicitly selects the old email-code flow with Mailpit/provider delivery.
 
 The API listens on port 8080. [Readiness](http://localhost:8080/health/ready) checks PostgreSQL; [liveness](http://localhost:8080/health/live) checks the server. Startup refuses unapplied or altered migrations.
 
@@ -70,13 +70,7 @@ Backend/database secrets belong in `backend/.env`. Compose reads this file throu
 
 The API and worker use `DATABASE_URL`; migrations use `DATABASE_URL_UNPOOLED`. No Neon credentials belong in the frontend. Photos use local storage or authenticated Cloudinary storage selected by `MEDIA_STORAGE`; Neon stores their metadata, not the image files. Follow [Cloudinary setup and photo migration](docs/cloudinary.md) before switching an existing installation.
 
-The frontend may have a separate `frontend/.env` containing only public app configuration:
-
-```dotenv
-EXPO_PUBLIC_API_URL=http://YOUR_COMPUTER_LAN_IP:8080
-```
-
-Defaults are localhost for web/iOS simulator and `10.0.2.2` for Android emulator. Physical devices need the computer's LAN address, network access to port 8080, and the same network. Restart Expo after changes. Never place secrets in `EXPO_PUBLIC_` values. Browser origins must be listed explicitly in backend `CORS_ALLOWED_ORIGINS`.
+The frontend's public API origin is in `frontend/src/config.ts`, defaulting to `https://fufu-ofqd.onrender.com`. For a local API, use `http://10.0.2.2:8080` on the Android emulator or `http://localhost:8080` on web/iOS simulator, then rebuild. A physical phone needs your computer's LAN address. HTTP is allowed only in Android debug variants. Browser origins must be listed in backend `CORS_ALLOWED_ORIGINS`. Never place backend credentials in the frontend.
 
 ## Checks
 
@@ -94,8 +88,8 @@ cd ../frontend
 npm run lint
 npm run typecheck
 npm audit --audit-level=moderate
-npx expo-doctor
-npx expo export --platform all
+npm test
+npm run build:web
 ```
 
 Create the test database once. Without `TEST_DATABASE_URL`, database integration tests explicitly skip. Tests create isolated schemas, cover migrations, access rules, concurrent matching and messaging, moderation and deletion, and clean up their schemas afterward. CI runs the suite with PostgreSQL and Go's race detector. If testing against a separate Neon test database, use a **direct** connection URL because schema isolation relies on session settings. Native JavaScript exports are not physical-device QA.
@@ -106,7 +100,7 @@ For a Linux race check on Windows without a C compiler, from the repository root
 docker run --rm --network fufu_default -v "${PWD}/backend:/src" -v fufu_go_test_cache:/go/pkg/mod -w /src -e TEST_DATABASE_URL=postgres://fufu:fufu_dev_only@postgres:5432/fufu_test?sslmode=disable golang:1.26.11-bookworm go test -race ./...
 ```
 
-The frontend pins a patched `minimatch` override under `@expo/fingerprint`; revisit it when Expo's dependency range includes the fix.
+The frontend applies a documented FastImage patch to keep authenticated photos out of persistent caches; see `frontend/patches/README.md`.
 
 ## Local release rehearsal
 
@@ -131,7 +125,7 @@ The rehearsal deliberately uses its own Docker PostgreSQL database, separate vol
 - [API conventions](docs/api-conventions.md)
 
 ```text
-frontend/src/app/           Expo Router screens
+frontend/src/screens/           Screens registered in App.tsx
 frontend/src/features/      Auth, communities, dating and chat
 frontend/src/lib/           API client and data hooks
 backend/cmd/                API, migrate, worker, admin, healthcheck and seed-demo commands

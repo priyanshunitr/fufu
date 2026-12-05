@@ -25,7 +25,8 @@ if (!$JavaHome -or !(Test-Path -LiteralPath (Join-Path $JavaHome 'bin/keytool.ex
 $env:ANDROID_HOME = $AndroidSdk
 $env:ANDROID_SDK_ROOT = $AndroidSdk
 $env:JAVA_HOME = $JavaHome
-$env:EXPO_PUBLIC_API_URL = $ApiUrl.TrimEnd('/')
+$configFile = Join-Path $frontendRoot 'src/config.ts'
+$originalConfig = Get-Content -LiteralPath $configFile -Raw
 $env:NODE_ENV = 'production'
 $env:CI = '1'
 
@@ -51,8 +52,8 @@ $env:FUFU_ANDROID_KEY_PASSWORD = $signing.keyPassword
 
 Push-Location $frontendRoot
 try {
-    & npx.cmd expo prebuild --platform android --no-install
-    if ($LASTEXITCODE -ne 0) { throw 'Expo Android generation failed.' }
+    $originLiteral = ConvertTo-Json -InputObject $ApiUrl.TrimEnd('/') -Compress
+    [IO.File]::WriteAllText($configFile, "export const API_ORIGIN = $originLiteral;`n")
     Push-Location (Join-Path $frontendRoot 'android')
     try {
         & .\gradlew.bat :app:assembleRelease --no-daemon --no-parallel --max-workers=1 '-Pkotlin.compiler.execution.strategy=in-process' '-PreactNativeArchitectures=arm64-v8a,x86_64'
@@ -63,15 +64,18 @@ try {
     $toolsDir = Get-ChildItem -LiteralPath (Join-Path $AndroidSdk 'build-tools') -Directory | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
     & (Join-Path $toolsDir.FullName 'apksigner.bat') verify --verbose --print-certs $apk
     if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed.' }
-    $appConfig = Get-Content -LiteralPath (Join-Path $frontendRoot 'app.json') -Raw | ConvertFrom-Json
+    $gradleConfig = Get-Content -LiteralPath (Join-Path $frontendRoot 'android/app/build.gradle') -Raw
+    $version = [regex]::Match($gradleConfig, 'versionName "([^"]+)"').Groups[1].Value
+    $versionCode = [int][regex]::Match($gradleConfig, 'versionCode (\d+)').Groups[1].Value
+    if (!$version -or !$versionCode) { throw 'Could not read Android version from app/build.gradle.' }
     New-Item -ItemType Directory -Path $artifactRoot -Force | Out-Null
-    $output = Join-Path $artifactRoot ('fufu-' + $appConfig.expo.version + '.apk')
+    $output = Join-Path $artifactRoot ('fufu-' + $version + '.apk')
     Copy-Item -LiteralPath $apk -Destination $output -Force
     $metadata = @{
-        package = $appConfig.expo.android.package
-        version = $appConfig.expo.version
-        versionCode = $appConfig.expo.android.versionCode
-        apiUrl = $env:EXPO_PUBLIC_API_URL
+        package = 'com.priyanshunitr.fufu'
+        version = $version
+        versionCode = $versionCode
+        apiUrl = $ApiUrl.TrimEnd('/')
         architectures = @('arm64-v8a', 'x86_64')
         sha256 = (Get-FileHash -LiteralPath $output -Algorithm SHA256).Hash.ToLowerInvariant()
         bytes = (Get-Item -LiteralPath $output).Length
@@ -79,6 +83,7 @@ try {
     $metadata | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $artifactRoot 'release.json')
     Write-Output "Signed APK: $output"
 } finally {
+    [IO.File]::WriteAllText($configFile, $originalConfig)
     Pop-Location
     Remove-Item Env:FUFU_ANDROID_STORE_PASSWORD,Env:FUFU_ANDROID_KEY_PASSWORD -ErrorAction SilentlyContinue
 }

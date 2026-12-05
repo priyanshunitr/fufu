@@ -27,3 +27,39 @@ Release follow-up: the owner now wants a live app and standalone Android APK, wi
 Android follow-up: a local Pixel_8a emulator smoke test exercised the main member journey and found three frontend defects (native photo upload, authenticated image display, and edit labels). Fixes and the detailed [verification record](android-qa.md) accompany this follow-up; physical-device and public-beta gates remain open.
 
 UI follow-up: the owner requested a Tinder-style interface. Discover, Explore/feed, chat and Profile were rebuilt and exercised on the Android emulator; see [UI verification](tinder-ui.md). Local onboarding now skips email codes and asks new accounts for name and birthday only; returning accounts retain data. Staging/production retain verification. See [onboarding verification](simple-onboarding.md).
+
+
+## 2026-12-06 — Plain React Native migration
+
+The owner requested removal of Expo while preserving the app. Expo dependencies,
+Router, config plugins and generated-native workflow were replaced with React
+Native CLI, React Navigation, and owned Android/iOS projects. Screens now live in
+`frontend/src/screens`; the explicit catalog is in `frontend/App.tsx`.
+
+Native replacements cover secure session storage, UUIDs, icons, gradients,
+photo selection/cropping/upload, authenticated images and the ten-cover prefetch.
+A checked-in FastImage patch keeps private images out of persistent caches.
+The package ID and existing release signing key are retained. Existing native
+installations need one fresh sign-in; server-side account data is unchanged.
+Android Studio's default debug variant embeds JS; metroDebug optionally uses
+Metro/Fast Refresh. The release script builds the owned project directly.
+
+Checks completed: lint, TypeScript, 20 tests, web production build,
+Android and iOS JS bundles, and zero npm audit vulnerabilities. Browser fixture checks
+covered onboarding into discovery, a swipe/match, all four tabs, community feed,
+profile and back navigation. The hosted API is healthy and reports password
+sign-in. Its CORS policy rejects localhost:8081, so browser tests used local
+fixtures; Android requests do not use a browser Origin header.
+
+The Android debug build passed for arm64-v8a and x86_64, installed on Pixel_8a,
+and opened the sign-in screen with native icons and no Metro server. The emulator
+control tool stopped responding during credential entry, so native authenticated
+swiping, chat, secure-session persistence, and photo picking/cropping/upload remain
+manual smoke-test items. Browser fixture checks do not establish native coverage.
+The final debug APK was rebuilt, installed and launched against the Render API.
+Inspection confirmed its bundled JS, Ionicons font, both architectures, the Render
+origin, and absence of the temporary fixture origin. Startup logcat contained no
+AndroidRuntime or ReactNativeJS errors.
+iOS native compilation requires macOS and is not claimed as verified here.
+The existing signed 1.0.0 release APK is historical; this migration verifies a
+debug build and does not claim a newly signed 1.0.1 release artifact.

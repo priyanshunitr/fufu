@@ -1,5 +1,7 @@
 # Android emulator verification — 5 December 2026
 
+Historical pre-migration QA. The current app uses plain React Native; see [Android setup](android-release.md).
+
 Tested the local app in Expo Go (SDK 58) on the existing Pixel_8a Android 14 / API 34 emulator. PostgreSQL, the Go API, worker, and Mailpit ran locally. The emulator used `http://10.0.2.2:8080`; Metro ran on port 8082.
 
 The primary account, `android.alex.20261205@example.test` (Android QA Alex), was created, signed in, and exercised through the Android UI using ADB input, accessibility dumps, and screenshots. A second synthetic account, Android QA Sam, was prepared through the local API to supply reciprocal likes, replies, and messages. This was one emulator plus an API-driven counterpart, not two devices. No real email was delivered and no real people's profiles or photos were used.
