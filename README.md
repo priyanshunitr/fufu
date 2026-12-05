@@ -124,6 +124,7 @@ The rehearsal deliberately uses its own Docker PostgreSQL database, separate vol
 - [Neon PostgreSQL setup and data migration](docs/neon.md)
 - [Cloudinary credentials, private photos and migration](docs/cloudinary.md)
 - [Hosting handoff and standalone Android build](docs/hosting-handoff.md)
+- [Build, sign and install the Android APK](docs/android-release.md)
 - [Community APIs and scoped moderation](docs/communities.md)
 - [Dating visibility and matching](docs/dating.md)
 - [Chat, support and deletion](docs/conversations.md)

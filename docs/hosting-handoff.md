@@ -36,7 +36,7 @@ Set `EXPO_PUBLIC_API_URL=https://<your-api-origin>` in the frontend build enviro
 
 Expo is the existing React Native toolchain. A standalone APK does not require Expo Go or an Expo account. Android Studio/JDK/Android SDK can build locally; Expo's cloud build service is optional. Follow the current [Expo local production build guide](https://docs.expo.dev/guides/local-app-production/): choose a stable Android package in `app.json`, generate `android/` using `npx expo prebuild --platform android`, configure a release signing key through a config plugin, and run Gradle's `assembleRelease` task. Keep the signing key and passwords outside Git and back them up securely. Do not distribute a debug-signed build as the release.
 
-The final live APK is pending the hosted HTTPS API URL and release signing setup. No store submission is part of this handoff.
+The owner supplied `https://fufu-ofqd.onrender.com` as the live API. The reproducible local build is `scripts/build-android.ps1`; see [Android release instructions](android-release.md) for SDK/JDK requirements, artifact locations and signing-key backup. No store submission is part of this handoff.
 
 ## Before inviting real users
 
