@@ -1,4 +1,5 @@
-# From the repository root: docker compose --env-file backend/.env up -d --wait
+# Default: local mail only; the app database is Neon via backend/.env.
+# Optional PostgreSQL: docker compose --env-file backend/.env --profile local-db up -d --wait
 name: fufu
 
 services:
@@ -8,6 +9,7 @@ services:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
   postgres:
+    profiles: [local-db]
     image: postgres:18-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-fufu}

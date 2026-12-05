@@ -18,7 +18,11 @@ func main() {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	pool, err := database.Open(ctx, cfg.DatabaseURL)
+	databaseURL, err := cfg.MigrationURL()
+	if err != nil {
+		log.Fatal(err)
+	}
+	pool, err := database.Open(ctx, databaseURL)
 	if err != nil {
 		log.Fatal(err)
 	}

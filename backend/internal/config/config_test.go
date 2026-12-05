@@ -21,3 +21,28 @@ func TestReleaseGuardrails(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestMigrationConnectionSelection(t *testing.T) {
+	const pooled = "postgresql://owner:secret@ep-test-pooler.ap-south-1.aws.neon.tech/neondb?sslmode=require"
+	const direct = "postgresql://owner:secret@ep-test.ap-south-1.aws.neon.tech/neondb?sslmode=require"
+	const local = "postgres://test:test@localhost/fufu_test?sslmode=disable"
+	for _, tc := range []struct {
+		name, app, unpooled, want string
+		wantError                 bool
+	}{
+		{"explicit direct", pooled, direct, direct, false},
+		{"direct app fallback", direct, "", direct, false},
+		{"local fallback", local, "", local, false},
+		{"missing direct for pooler", pooled, "", "", true},
+		{"pooler supplied as direct", pooled, pooled, "", true},
+		{"invalid URL", local, "postgres://user:secret@localhost:bad/db", "", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := Config{DatabaseURL: tc.app, DatabaseURLUnpooled: tc.unpooled}
+			got, err := cfg.MigrationURL()
+			if (err != nil) != tc.wantError || got != tc.want {
+				t.Fatal("unexpected migration connection selection or error")
+			}
+		})
+	}
+}

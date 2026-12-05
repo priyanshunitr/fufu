@@ -2,39 +2,42 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
 )
 
 type Config struct {
-	Port           string
-	DatabaseURL    string
-	AllowedOrigins []string
-	Environment    string
-	AuthSecret     string
-	MediaDir       string
-	SMTPHost       string
-	SMTPPort       string
-	SMTPFrom       string
-	SMTPUsername   string
-	SMTPPassword   string
-	BlockedTerms   []string
+	Port                string
+	DatabaseURL         string
+	DatabaseURLUnpooled string
+	AllowedOrigins      []string
+	Environment         string
+	AuthSecret          string
+	MediaDir            string
+	SMTPHost            string
+	SMTPPort            string
+	SMTPFrom            string
+	SMTPUsername        string
+	SMTPPassword        string
+	BlockedTerms        []string
 }
 
 func Load() (Config, error) {
 	cfg := Config{
-		Port:         strings.TrimSpace(os.Getenv("PORT")),
-		DatabaseURL:  strings.TrimSpace(os.Getenv("DATABASE_URL")),
-		Environment:  env("APP_ENV", "development"),
-		AuthSecret:   os.Getenv("AUTH_SECRET"),
-		MediaDir:     env("MEDIA_DIR", ".local/media"),
-		SMTPHost:     env("SMTP_HOST", "127.0.0.1"),
-		SMTPPort:     env("SMTP_PORT", "1025"),
-		SMTPFrom:     env("SMTP_FROM", "hello@fufu.local"),
-		SMTPUsername: os.Getenv("SMTP_USERNAME"),
-		SMTPPassword: os.Getenv("SMTP_PASSWORD"),
-		BlockedTerms: strings.Split(os.Getenv("CONTENT_BLOCKED_TERMS"), ","),
+		Port:                strings.TrimSpace(os.Getenv("PORT")),
+		DatabaseURL:         strings.TrimSpace(os.Getenv("DATABASE_URL")),
+		DatabaseURLUnpooled: strings.TrimSpace(os.Getenv("DATABASE_URL_UNPOOLED")),
+		Environment:         env("APP_ENV", "development"),
+		AuthSecret:          os.Getenv("AUTH_SECRET"),
+		MediaDir:            env("MEDIA_DIR", ".local/media"),
+		SMTPHost:            env("SMTP_HOST", "127.0.0.1"),
+		SMTPPort:            env("SMTP_PORT", "1025"),
+		SMTPFrom:            env("SMTP_FROM", "hello@fufu.local"),
+		SMTPUsername:        os.Getenv("SMTP_USERNAME"),
+		SMTPPassword:        os.Getenv("SMTP_PASSWORD"),
+		BlockedTerms:        strings.Split(os.Getenv("CONTENT_BLOCKED_TERMS"), ","),
 	}
 	if cfg.Port == "" {
 		cfg.Port = "8080"
@@ -69,6 +72,23 @@ func Load() (Config, error) {
 		}
 	}
 	return cfg, nil
+}
+
+// MigrationURL uses a direct connection for DDL and other session-sensitive work.
+// Local PostgreSQL and a direct Neon DATABASE_URL need no second setting.
+func (c Config) MigrationURL() (string, error) {
+	value := c.DatabaseURLUnpooled
+	if value == "" {
+		value = c.DatabaseURL
+	}
+	u, err := url.Parse(value)
+	if err != nil {
+		return "", fmt.Errorf("invalid migration database URL")
+	}
+	if strings.HasSuffix(u.Hostname(), ".neon.tech") && strings.Contains(strings.Split(u.Hostname(), ".")[0], "-pooler") {
+		return "", fmt.Errorf("set DATABASE_URL_UNPOOLED to the direct Neon connection string (Connection pooling off)")
+	}
+	return value, nil
 }
 
 func env(key, fallback string) string {
