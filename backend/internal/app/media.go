@@ -97,7 +97,12 @@ func (a *App) uploadPhoto(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 func (a *App) canViewPhotos(r *http.Request, owner string) (bool, error) {
-	return owner == who(r).ID, nil
+	if owner == who(r).ID {
+		return true, nil
+	}
+	var ok bool
+	err := a.DB.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 `+datingFrom+` WHERE u.id=$2 AND `+datingVisible+`)`, who(r).ID, owner).Scan(&ok)
+	return ok, err
 }
 func (a *App) getPhoto(w http.ResponseWriter, r *http.Request) error {
 	id := r.PathValue("id")
@@ -133,7 +138,22 @@ func (a *App) deletePhoto(w http.ResponseWriter, r *http.Request) error {
 		return missing
 	}
 	var key string
-	if err := a.DB.QueryRow(r.Context(), `DELETE FROM media WHERE id=$1 AND owner_id=$2 RETURNING file_key`, r.PathValue("id"), who(r).ID).Scan(&key); err != nil {
+	tx, err := a.DB.Begin(r.Context())
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(r.Context())
+	var locked string
+	if err = tx.QueryRow(r.Context(), `SELECT id FROM users WHERE id=$1 FOR UPDATE`, who(r).ID).Scan(&locked); err != nil {
+		return err
+	}
+	if err := tx.QueryRow(r.Context(), `DELETE FROM media WHERE id=$1 AND owner_id=$2 RETURNING file_key`, r.PathValue("id"), who(r).ID).Scan(&key); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(r.Context(), `UPDATE dating_profiles SET discoverable=false WHERE user_id=$1 AND NOT EXISTS(SELECT 1 FROM media WHERE owner_id=$1)`, who(r).ID); err != nil {
+		return err
+	}
+	if err = tx.Commit(r.Context()); err != nil {
 		return err
 	}
 	// Orphan cleanup retries any failed disk removal.

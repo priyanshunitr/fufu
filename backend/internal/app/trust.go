@@ -62,11 +62,25 @@ func (a *App) block(w http.ResponseWriter, r *http.Request) error {
 	if !validID(id) || id == who(r).ID {
 		return bad("Choose another account.")
 	}
-	result, err := a.DB.Exec(r.Context(), `INSERT INTO blocks(actor_id,target_id) SELECT $1,id FROM users WHERE id=$2 ON CONFLICT DO NOTHING`, who(r).ID, id)
+	tx, err := a.DB.Begin(r.Context())
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(r.Context())
+	if err = lockPair(r, tx, id); err != nil {
+		return err
+	}
+	result, err := tx.Exec(r.Context(), `INSERT INTO blocks(actor_id,target_id) SELECT $1,id FROM users WHERE id=$2 ON CONFLICT DO NOTHING`, who(r).ID, id)
 	if err != nil {
 		return err
 	}
 	_ = result
+	if _, err = tx.Exec(r.Context(), `UPDATE matches SET status='ended',ended_at=COALESCE(ended_at,now()) WHERE user_low=LEAST($1::uuid,$2::uuid) AND user_high=GREATEST($1::uuid,$2::uuid)`, who(r).ID, id); err != nil {
+		return err
+	}
+	if err = tx.Commit(r.Context()); err != nil {
+		return err
+	}
 	w.WriteHeader(204)
 	return nil
 }
