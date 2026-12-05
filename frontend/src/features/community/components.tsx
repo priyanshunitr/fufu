@@ -39,7 +39,7 @@ export function PostCard({
       </Label>
       <Body muted>
         {new Date(post.created_at).toLocaleString()}
-        {post.updated_at !== post.created_at ? " · Edited" : ""}
+        {post.updated_at && post.updated_at !== post.created_at ? " · Edited" : ""}
       </Body>
       {editing ? (
         <>

@@ -1,4 +1,5 @@
-import { Image, View } from "react-native";
+import { View } from "react-native";
+import { Image } from "expo-image";
 import { Card, Body, Label } from "../../components/ui";
 import { photoSource } from "../../lib/api";
 import { DatingProfile } from "./types";
@@ -19,7 +20,8 @@ export function ProfileCard({ profile: p }: { profile: DatingProfile }) {
             height: i === 0 ? 320 : 200,
             borderRadius: 14,
           }}
-          resizeMode="cover"
+          contentFit="cover"
+          cachePolicy="none"
         />
       ))}
       <Body>{p.bio}</Body>

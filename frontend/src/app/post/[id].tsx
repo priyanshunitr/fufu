@@ -54,7 +54,7 @@ function Reply({
       </Label>
       <Body muted>
         {new Date(item.created_at).toLocaleString()}
-        {item.updated_at !== item.created_at ? " · Edited" : ""}
+        {item.updated_at && item.updated_at !== item.created_at ? " · Edited" : ""}
       </Body>
       {item.parent_preview && (
         <Body muted>

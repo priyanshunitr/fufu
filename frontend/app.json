@@ -32,7 +32,8 @@
           "microphonePermission": false
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-image"
     ],
     "scheme": "fufu"
   }

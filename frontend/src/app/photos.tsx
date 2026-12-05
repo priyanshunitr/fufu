@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Image } from "react-native";
+import { Image } from "expo-image";
 import { Redirect, router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
+import { File } from "expo-file-system";
 import { Screen, Card, Body, Button, Notice, Loading } from "../components/ui";
 import { api, message, Page, photoSource } from "../lib/api";
 import { useResource } from "../lib/useResource";
@@ -27,15 +28,8 @@ export default function Photos() {
       setBusy(true);
       const asset = selected.assets[0];
       const form = new FormData();
-      form.append(
-        "photo",
-        asset.file ??
-          ({
-            uri: asset.uri,
-            name: asset.fileName ?? "profile.jpg",
-            type: asset.mimeType ?? "image/jpeg",
-          } as unknown as Blob),
-      );
+      // Expo's native fetch needs a Blob-compatible file, not a URI descriptor.
+      form.append("photo", asset.file ?? new File(asset.uri));
       await api("/me/photos", { method: "POST", body: form });
       await photos.refresh();
     } catch (err) {
@@ -69,7 +63,8 @@ export default function Photos() {
             accessibilityLabel="Your private profile photo"
             source={photoSource(p.id)}
             style={{ width: "100%", height: 260, borderRadius: 14 }}
-            resizeMode="cover"
+            contentFit="cover"
+            cachePolicy="none"
           />
           <Button
             title="Remove photo"

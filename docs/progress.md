@@ -15,3 +15,5 @@ Owner update: open beyond NITR; regular email verification; local development fi
 | 8 Selected expansion | Awaiting feature selection | Candidates remain proposals |
 
 Each phase is committed after its implementation checks pass. This file records actual completion and remaining release gates.
+
+Android follow-up: a local Pixel_8a emulator smoke test exercised the main member journey and found three frontend defects (native photo upload, authenticated image display, and edit labels). Fixes and the detailed [verification record](android-qa.md) accompany this follow-up; physical-device and public-beta gates remain open.

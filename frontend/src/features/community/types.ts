@@ -17,7 +17,7 @@ export type Post = {
   title: string;
   body: string;
   created_at: string;
-  updated_at: string;
+  updated_at: string | null;
   is_owner: boolean;
   reacted: boolean;
   reaction_count: number;
@@ -33,5 +33,5 @@ export type Comment = {
   status: string;
   is_owner: boolean;
   created_at: string;
-  updated_at: string;
+  updated_at: string | null;
 };

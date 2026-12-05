@@ -18,6 +18,7 @@ The implementation targets a local MVP, not an active public beta. Synthetic acc
 | Browser community flow | Join Developers → create a synthetic post → reply → persisted discussion verified |
 | Browser dating settings | Preferences save; enabling an incomplete profile is rejected |
 | Browser chat | Synthetic match conversation sends a message and preserves history after reload |
+| Android emulator smoke test | Pixel_8a / API 34: sign-in, onboarding, community posts/replies, profile/photo upload, discovery/mutual match, two-way chat/read state, notifications and session persistence verified; three frontend defects fixed and retested. See [Android QA](android-qa.md). |
 | Container rehearsal | Separate PostgreSQL/Mailpit/API/worker stack starts; migration job succeeds; API and worker health checks pass |
 | PostgreSQL backup/restore | Custom-format archive restored into a new disposable database; user/post/message/migration counts agree |
 
