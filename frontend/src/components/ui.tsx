@@ -1,11 +1,12 @@
-import { ComponentProps, PropsWithChildren, ReactNode } from "react";
+import { ComponentProps, PropsWithChildren, ReactNode, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
 import {
   ActivityIndicator,
   Pressable,
   RefreshControl,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,7 +15,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { colors as c } from "../theme";
+import { colors as c, type } from "../theme";
 
 export function Screen({
   children,
@@ -33,6 +34,7 @@ export function Screen({
   return (
     <SafeAreaView style={s.safe} edges={["top", "left", "right"]}>
       {header ?? <AppHeader title={title} back />}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView
         refreshControl={
           onRefresh ? (
@@ -45,6 +47,7 @@ export function Screen({
         {!!subtitle && <Text style={s.subtitle}>{subtitle}</Text>}
         <View style={s.content}>{children}</View>
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -74,9 +77,11 @@ export function IconButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
+      android_ripple={{ color: c.primary + "1F" }}
       style={({ pressed }) => ({
-        width: 44,
-        height: 44,
+        width: 48,
+        height: 48,
+        borderRadius: 24,
         alignItems: "center",
         justifyContent: "center",
         opacity: pressed || disabled ? 0.45 : 1,
@@ -89,7 +94,7 @@ export function IconButton({
 export function Brand({ light = false }: { light?: boolean }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
-      <Ionicons name="flame" size={32} color={light ? "white" : c.primary} />
+      <Ionicons name="flame" size={24} color={light ? "white" : c.primary} />
       <Text style={[s.logo, light && { color: "white" }]}>fufu</Text>
     </View>
   );
@@ -109,7 +114,7 @@ export function AppHeader({
     <View style={s.appHeader}>
       {back ? (
         <IconButton
-          icon="chevron-back"
+          icon="arrow-back"
           label="Go back"
           onPress={
             onBack ??
@@ -117,9 +122,9 @@ export function AppHeader({
               router.canGoBack() ? router.back() : router.replace("/discover"))
           }
         />
-      ) : (
-        <Brand />
-      )}
+      ) : !title ? (
+        <View style={{ flex: 1 }}><Brand /></View>
+      ) : null}
       {title && (
         <Text
           accessibilityRole="header"
@@ -131,7 +136,7 @@ export function AppHeader({
       )}
       {right ??
         (back ? (
-          <View style={{ width: 44 }} />
+          <View style={{ width: 48 }} />
         ) : (
           <IconButton
             icon="notifications-outline"
@@ -159,6 +164,7 @@ export function MenuRow({
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
+      android_ripple={{ color: c.primary + "1F" }}
       style={({ pressed }) => [
         s.menuRow,
         pressed && { backgroundColor: c.soft },
@@ -185,62 +191,96 @@ export function Label({ children }: PropsWithChildren) {
   return <Text style={s.label}>{children}</Text>;
 }
 export function Button({
-  title,
-  onPress,
-  busy,
-  secondary = false,
-  disabled = false,
+  title, onPress, busy, secondary = false, disabled = false, variant,
 }: {
   title: string;
   onPress: () => void;
   busy?: boolean;
   secondary?: boolean;
   disabled?: boolean;
+  variant?: "filled" | "outlined" | "tonal" | "text";
 }) {
+  const kind = variant ?? (secondary ? "outlined" : "filled");
+  const foreground = kind === "filled" ? c.onPrimary : kind === "tonal" ? c.onSecondaryContainer : c.primary;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: disabled || busy, busy }}
       disabled={disabled || busy}
       onPress={onPress}
+      android_ripple={{ color: foreground + "1F" }}
       style={({ pressed }) => [
         s.button,
-        secondary && s.secondary,
-        (pressed || disabled || busy) && { opacity: 0.55 },
+        kind === "outlined" && s.secondary,
+        kind === "tonal" && { backgroundColor: c.secondaryContainer },
+        kind === "text" && { backgroundColor: "transparent" },
+        pressed && { opacity: 0.8 },
+        (disabled || busy) && { opacity: 0.45 },
       ]}
     >
-      {!secondary && (
-        <LinearGradient
-          pointerEvents="none"
-          colors={[c.coral, c.primary]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
-      )}
-      {busy ? (
-        <ActivityIndicator color={secondary ? c.ink : "#fff"} />
-      ) : (
-        <Text style={[s.buttonText, secondary && { color: c.ink }]}>
-          {title}
-        </Text>
+      {busy ? <ActivityIndicator color={foreground} /> : (
+        <Text style={[s.buttonText, { color: foreground }]}>{title}</Text>
       )}
     </Pressable>
   );
 }
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+
+export function ChoiceChip({ label, selected, onPress, disabled = false, multiple = false }: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  disabled?: boolean;
+  multiple?: boolean;
+}) {
   return (
-    <View style={{ gap: 7 }}>
-      <Label>{label}</Label>
+    <Pressable
+      accessibilityRole={multiple ? "checkbox" : "radio"}
+      accessibilityState={{ checked: selected, disabled }}
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => ({ minHeight: 48, justifyContent: "center", opacity: disabled ? 0.4 : pressed ? 0.7 : 1 })}
+    >
+      <View style={[s.chip, selected && s.selectedChip]}>
+        {selected && <Ionicons name="checkmark" size={18} color={c.onSecondaryContainer} />}
+        <Text style={[type.label, { color: selected ? c.onSecondaryContainer : c.muted }]}>{label}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+export function Field({ label, helper, onFocus, onBlur, style, ...props }: TextInputProps & { label: string; helper?: string }) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={{ gap: 4 }}>
+      <Text style={[s.label, { color: focused ? c.primary : c.muted }]}>{label}</Text>
       <TextInput
+        {...props}
         accessibilityLabel={label}
-        placeholderTextColor={c.muted}
+        placeholderTextColor={c.outline}
+        selectionColor={c.primary}
+        onFocus={(event) => { setFocused(true); onFocus?.(event); }}
+        onBlur={(event) => { setFocused(false); onBlur?.(event); }}
         style={[
           s.input,
-          props.multiline && { minHeight: 100, textAlignVertical: "top" },
+          props.multiline && { minHeight: 104, textAlignVertical: "top" },
+          focused && { borderColor: c.primary, backgroundColor: c.card },
+          props.editable === false && { opacity: 0.6 },
+          style,
         ]}
-        {...props}
       />
+      {!!helper && <Text style={s.notice}>{helper}</Text>}
+    </View>
+  );
+}
+
+export function SetupProgress({ step }: { step: 1 | 2 }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={s.notice}>Step {step} of 2</Text>
+      <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 2, now: step }} style={{ height: 4, borderRadius: 2, backgroundColor: c.secondaryContainer }}>
+        <View style={{ height: 4, borderRadius: 2, width: step === 1 ? "50%" : "100%", backgroundColor: c.primary }} />
+      </View>
     </View>
   );
 }
@@ -265,92 +305,25 @@ export function Loading() {
 }
 export const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.background },
-  container: {
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
-    padding: 20,
-    paddingBottom: 40,
-  },
-  brand: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 30,
-  },
-  logo: {
-    fontSize: 32,
-    fontWeight: "800",
-    letterSpacing: -1.8,
-    color: c.primary,
-  },
-  appHeader: {
-    minHeight: 60,
-    paddingHorizontal: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-    backgroundColor: c.card,
-    borderBottomColor: c.line,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  headerTitle: {
-    flex: 1,
-    fontSize: 18,
-    fontWeight: "700",
-    color: c.ink,
-    textAlign: "center",
-  },
-  menuRow: {
-    minHeight: 58,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: c.line,
-  },
-  badge: { fontSize: 9, letterSpacing: 1.6, color: c.muted, fontWeight: "700" },
-  heading: { color: c.ink, fontSize: 32, fontWeight: "800", letterSpacing: -1 },
-  subtitle: { color: c.muted, fontSize: 15, lineHeight: 22, marginBottom: 16 },
+  container: { width: "100%", maxWidth: 640, alignSelf: "center", padding: 16, paddingBottom: 32 },
+  brand: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 24 },
+  logo: { fontSize: 24, fontWeight: "600", letterSpacing: -0.5, color: c.primary },
+  appHeader: { minHeight: 64, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: c.background },
+  headerTitle: { flex: 1, ...type.title, color: c.ink, textAlign: "left" },
+  menuRow: { minHeight: 64, paddingHorizontal: 16, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 16 },
+  badge: { fontSize: 12, color: c.muted, fontWeight: "500" },
+  heading: { color: c.ink, ...type.headline },
+  subtitle: { color: c.muted, ...type.body, marginBottom: 16 },
   content: { gap: 16 },
-  card: {
-    backgroundColor: c.card,
-    borderRadius: 16,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: c.line,
-    gap: 12,
-  },
-  body: { fontSize: 15, lineHeight: 23, color: c.ink },
-  label: { fontSize: 13, color: c.ink, fontWeight: "700" },
-  input: {
-    borderColor: c.line,
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 14,
-    fontSize: 16,
-    color: c.ink,
-    backgroundColor: c.card,
-  },
-  button: {
-    minHeight: 48,
-    borderRadius: 28,
-    overflow: "hidden",
-    backgroundColor: c.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 14,
-  },
-  secondary: { backgroundColor: c.soft, borderWidth: 1, borderColor: c.line },
-  buttonText: { color: "#fff", fontWeight: "700", fontSize: 15 },
-  notice: { fontSize: 13, lineHeight: 20, color: c.muted },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: 10,
-  },
+  card: { backgroundColor: c.card, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: c.line, gap: 16 },
+  body: { ...type.body, color: c.ink },
+  label: { ...type.label, color: c.ink },
+  input: { minHeight: 56, borderColor: c.outline, borderWidth: 1, borderRadius: 4, paddingHorizontal: 16, paddingVertical: 14, fontSize: 16, color: c.ink, backgroundColor: c.background },
+  button: { minHeight: 48, borderRadius: 24, overflow: "hidden", backgroundColor: c.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 24, paddingVertical: 12 },
+  secondary: { backgroundColor: "transparent", borderWidth: 1, borderColor: c.outline },
+  buttonText: { color: c.onPrimary, ...type.label, textAlign: "center" },
+  chip: { minHeight: 32, borderRadius: 8, borderWidth: 1, borderColor: c.outline, paddingHorizontal: 12, paddingVertical: 6, flexDirection: "row", alignItems: "center", gap: 8 },
+  selectedChip: { backgroundColor: c.secondaryContainer, borderColor: c.secondaryContainer },
+  notice: { fontSize: 12, lineHeight: 18, color: c.muted },
+  row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
 });
