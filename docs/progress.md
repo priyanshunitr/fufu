@@ -1,0 +1,17 @@
+# Delivery progress
+
+Owner update: open beyond NITR; regular email verification; local development first. Provider selection and public beta are deferred.
+
+| Phase | Status | Evidence |
+| --- | --- | --- |
+| 0 Foundation | Complete | Existing scaffold and verified database connection |
+| 1 Rules and engineering baseline | Complete | Product/access matrix; Router tabs; fresh/repeated/tampered migration tests on PostgreSQL; Go tests/vet; lint/typecheck; Android/iOS/web exports. CI workflow configured; remote run awaits push. |
+| 2 Accounts and trust | Pending | |
+| 3 Community feed | Pending | |
+| 4 Discovery and matching | Pending | |
+| 5 Messaging and lifecycle | Pending | |
+| 6 Beta preparation | Pending | Local release tooling can be completed; providers/device QA/operators are external gates |
+| 7 Evidence-based improvements | Awaiting beta evidence | No usage results will be fabricated |
+| 8 Selected expansion | Awaiting feature selection | Candidates remain proposals |
+
+Each phase is committed after its implementation checks pass. This file records actual completion and remaining release gates.

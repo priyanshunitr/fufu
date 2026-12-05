@@ -4,9 +4,11 @@ Updated: 5 December 2026
 
 Status: Product and implementation plan; the initial technical scaffold is complete.
 
+Implementation update (5 December): the owner clarified that access is **not restricted to NITR students**, and requested local development first with providers undecided. Regular email verification replaces student eligibility checks throughout this original plan. The project keeps its campus-inspired design and an 18+ age requirement. [Product rules](docs/product-rules.md) and [phase progress](docs/progress.md) track the current implementation decisions and supersede the earlier student-only assumptions below.
+
 ## 1. Product direction and agreed decisions
 
-Build an independent dating app for NIT Rourkela students, with interest-based communities where people can participate in posts and discussions.
+Build an independent, campus-inspired dating app open beyond NIT Rourkela, with interest-based communities where people can participate in posts and discussions.
 
 The intended experience is: join relevant communities, express your personality, discover compatible people, and connect when interest is mutual. Community participation should be useful even when a member is not actively dating.
 
@@ -14,7 +16,7 @@ The intended experience is: join relevant communities, express your personality,
 
 | Decision | Agreed direction |
 | --- | --- |
-| Initial audience | NIT Rourkela students |
+| Initial audience | Campus-inspired, open beyond NIT Rourkela |
 | Frontend | React Native in `frontend/` |
 | Backend | Go in `backend/` |
 | Database | PostgreSQL |
@@ -26,10 +28,10 @@ The intended experience is: join relevant communities, express your personality,
 
 These make the project concrete but can be revised before their implementation:
 
-- Admit eligible students aged 18 or over across the app.
+- Admit users aged 18 or over across the app.
 - Support community participation with dating discovery as a separate opt-in.
 - Start with a small set of admin-created communities.
-- Use student email verification as one eligibility signal; confirm actual student address formats and an enrollment policy before relying on it.
+- Verify control of a regular email inbox; no institute-domain restriction.
 - Allow private one-to-one messaging after a mutual dating match.
 - Launch a small, invited campus beta before a wider release.
 - Keep the existing Expo/TypeScript frontend and Go `net/http`/`pgx` foundation.

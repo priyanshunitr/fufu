@@ -1,6 +1,8 @@
 # fufu
 
-A starting point for an independent dating app for NIT Rourkela.
+A campus-inspired dating and interest-community app, open beyond NIT Rourkela.
+
+See [the project plan](plan.md), [current product rules](docs/product-rules.md), and [phase progress](docs/progress.md).
 
 - `frontend/`: React Native with Expo and TypeScript, targeting Android, iOS, and web.
 - `backend/`: Go HTTP API using `net/http` and a `pgx` PostgreSQL connection pool.
@@ -30,6 +32,7 @@ In a separate terminal, from the repository root:
 ```powershell
 cd backend
 go mod download
+go run ./cmd/migrate
 go run ./cmd/api
 ```
 
