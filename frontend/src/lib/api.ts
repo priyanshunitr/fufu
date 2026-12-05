@@ -1,9 +1,5 @@
-import { Platform } from "react-native";
-
-export const API_URL = (
-  process.env.EXPO_PUBLIC_API_URL ||
-  (Platform.OS === "android" ? "http://10.0.2.2:8080" : "http://localhost:8080")
-).replace(/\/+$/, "");
+import { API_ORIGIN } from "../config";
+export const API_URL = API_ORIGIN.replace(/\/+$/, "");
 
 let bearer: string | null = null;
 let csrf: string | null = null;

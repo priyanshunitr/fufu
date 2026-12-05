@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "../navigation";
 import { api, message, Page } from "./api";
 import { useResource } from "./useResource";
 export function usePaged<T extends { id: string }>(path: string | null) {

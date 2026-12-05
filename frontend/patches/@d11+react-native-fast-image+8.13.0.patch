@@ -1,0 +1,77 @@
+diff --git a/node_modules/@d11/react-native-fast-image/android/src/main/java/com/dylanvann/fastimage/FastImageViewConverter.java b/node_modules/@d11/react-native-fast-image/android/src/main/java/com/dylanvann/fastimage/FastImageViewConverter.java
+--- a/node_modules/@d11/react-native-fast-image/android/src/main/java/com/dylanvann/fastimage/FastImageViewConverter.java
++++ b/node_modules/@d11/react-native-fast-image/android/src/main/java/com/dylanvann/fastimage/FastImageViewConverter.java
+@@ -118,7 +118,8 @@
+         final Priority priority = FastImageViewConverter.getPriority(source);
+         // Get cache control method.
+         final FastImageCacheControl cacheControl = FastImageViewConverter.getCacheControl(source);
+-        DiskCacheStrategy diskCacheStrategy = DiskCacheStrategy.AUTOMATIC;
++        // Private authenticated photos: retain decoded images in memory only.
++        DiskCacheStrategy diskCacheStrategy = DiskCacheStrategy.NONE;
+         boolean onlyFromCache = false;
+         boolean skipMemoryCache = false;
+         switch (cacheControl) {
+@@ -135,7 +136,11 @@
+                 break;
+         }
+ 
++        // Use the same bounded decode size for preload and display so memory keys match.
++        // ImageView handles cover/contain; Glide must not add a display-only transform.
+         RequestOptions options = new RequestOptions()
++                .override(720, 960)
++                .dontTransform()
+                 .diskCacheStrategy(diskCacheStrategy)
+                 .onlyRetrieveFromCache(onlyFromCache)
+                 .skipMemoryCache(skipMemoryCache)
+diff --git a/node_modules/@d11/react-native-fast-image/ios/FastImage/FFFastImageView.mm b/node_modules/@d11/react-native-fast-image/ios/FastImage/FFFastImageView.mm
+--- a/node_modules/@d11/react-native-fast-image/ios/FastImage/FFFastImageView.mm
++++ b/node_modules/@d11/react-native-fast-image/ios/FastImage/FFFastImageView.mm
+@@ -273,7 +273,7 @@
+             }
+             return [mutableRequest copy];
+         }];
+-        SDWebImageContext* context = @{SDWebImageContextDownloadRequestModifier: requestModifier};
++        SDWebImageContext* context = @{SDWebImageContextDownloadRequestModifier: requestModifier, SDWebImageContextStoreCacheType: @(_source.cacheControl == FFFCacheControlWeb ? SDImageCacheTypeNone : SDImageCacheTypeMemory), SDWebImageContextQueryCacheType: @(_source.cacheControl == FFFCacheControlWeb ? SDImageCacheTypeNone : SDImageCacheTypeMemory)};
+ 
+         // Set priority.
+         SDWebImageOptions options = SDWebImageRetryFailed | SDWebImageHandleCookies;
+diff --git a/node_modules/@d11/react-native-fast-image/ios/FastImage/FFFastImageViewModule.mm b/node_modules/@d11/react-native-fast-image/ios/FastImage/FFFastImageViewModule.mm
+--- a/node_modules/@d11/react-native-fast-image/ios/FastImage/FFFastImageViewModule.mm
++++ b/node_modules/@d11/react-native-fast-image/ios/FastImage/FFFastImageViewModule.mm
+@@ -4,6 +4,8 @@
+ #import <SDWebImage/SDImageCache.h>
+ #import <SDWebImage/SDWebImagePrefetcher.h>
+ #import <SDWebImage/SDWebImageDownloader.h>
++#import <SDWebImage/SDWebImageDownloaderRequestModifier.h>
++#import <SDWebImage/SDWebImageManager.h>
+ 
+ @implementation FFFastImageViewModule
+ 
+@@ -11,16 +13,18 @@
+ 
+ RCT_EXPORT_METHOD(preload:(nonnull NSArray<FFFastImageSource *> *)sources)
+ {
+-    NSMutableArray *urls = [NSMutableArray arrayWithCapacity:sources.count];
+-
+-    [sources enumerateObjectsUsingBlock:^(FFFastImageSource * _Nonnull source, NSUInteger idx, BOOL * _Nonnull stop) {
+-        [source.headers enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSString* header, BOOL *stop) {
+-            [[SDWebImageDownloader sharedDownloader] setValue:header forHTTPHeaderField:key];
++    // Per-request headers prevent token leakage between concurrent account requests.
++    for (FFFastImageSource *source in sources) {
++        SDWebImageDownloaderRequestModifier *modifier = [SDWebImageDownloaderRequestModifier requestModifierWithBlock:^NSURLRequest *(NSURLRequest *request) {
++            NSMutableURLRequest *copy = [request mutableCopy];
++            for (NSString *key in source.headers) [copy setValue:source.headers[key] forHTTPHeaderField:key];
++            return copy;
+         }];
+-        [urls setObject:source.url atIndexedSubscript:idx];
+-    }];
+-
+-    [[SDWebImagePrefetcher sharedImagePrefetcher] prefetchURLs:urls];
++        NSDictionary *context = @{SDWebImageContextDownloadRequestModifier: modifier,
++            SDWebImageContextStoreCacheType: @(SDImageCacheTypeMemory),
++            SDWebImageContextQueryCacheType: @(SDImageCacheTypeMemory)};
++        [[SDWebImageManager sharedManager] loadImageWithURL:source.url options:SDWebImageRetryFailed context:context progress:nil completed:^(UIImage *image, NSData *data, NSError *error, SDImageCacheType cacheType, BOOL finished, NSURL *url) {}];
++    }
+ }
+ 
+ RCT_EXPORT_METHOD(clearMemoryCache:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject)

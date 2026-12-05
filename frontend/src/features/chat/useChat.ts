@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { AppState } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "../../navigation";
 import { api, message, Page } from "../../lib/api";
 import { Match } from "../dating/types";
 export type Message = {

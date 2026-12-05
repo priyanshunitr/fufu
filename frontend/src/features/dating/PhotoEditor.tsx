@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { Pressable, Text, View, StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { colors as c } from "../../theme";
-import { Image } from "expo-image";
-import * as ImagePicker from "expo-image-picker";
-import { File } from "expo-file-system";
+import { Image } from "../../platform/Image";
+import { pickPhoto } from "../../platform/photoPicker";
 import { Body, Button, Notice, Loading, IconButton } from "../../components/ui";
 import { api, message, Page, photoSource } from "../../lib/api";
 import { useResource } from "../../lib/useResource";
@@ -29,16 +28,8 @@ export function PhotoEditor({
     setBusy(true);
     setError("");
     try {
-      const selected = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ["images"],
-        allowsEditing: true,
-        quality: 0.8,
-      });
-      if (selected.canceled) return;
-      const asset = selected.assets[0];
-      const form = new FormData();
-      // Expo's native fetch needs a Blob-compatible file, not a URI descriptor.
-      form.append("photo", asset.file ?? new File(asset.uri));
+      const form = await pickPhoto();
+      if (!form) return;
       await api("/me/photos", { method: "POST", body: form });
       await photos.refresh();
     } catch (err) {

@@ -1,6 +1,6 @@
 import { ComponentProps, PropsWithChildren, ReactNode, useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
+import { Ionicons } from "@react-native-vector-icons/ionicons/static";
+import { router } from "../navigation";
 import {
   ActivityIndicator,
   Pressable,

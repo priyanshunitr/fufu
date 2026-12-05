@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { colors as c } from "../../theme";
-import { router } from "expo-router";
-import { randomUUID } from "expo-crypto";
+import { router } from "../../navigation";
+import { v4 as randomUUID } from "uuid";
 import {
   Card,
   Body,
@@ -212,7 +212,7 @@ export function Composer({
 }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const [id, setID] = useState(randomUUID);
+  const [id, setID] = useState(() => randomUUID());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function post() {

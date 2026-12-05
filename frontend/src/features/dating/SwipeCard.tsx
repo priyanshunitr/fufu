@@ -8,10 +8,10 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
+import { Image } from "../../platform/Image";
+import { LinearGradient } from "../../platform/Gradient";
+import { Ionicons } from "@react-native-vector-icons/ionicons/static";
+import { router } from "../../navigation";
 import { colors as c } from "../../theme";
 import { photoSource } from "../../lib/api";
 import { IconName } from "../../components/ui";
@@ -102,7 +102,6 @@ export function SwipeCard({
     }
   }
   // PanResponder stores these callbacks; the lock is read only during touch events.
-  // eslint-disable-next-line react-hooks/refs
   const responder = PanResponder.create({
     onMoveShouldSetPanResponder: (_, g) =>
       !disabled &&

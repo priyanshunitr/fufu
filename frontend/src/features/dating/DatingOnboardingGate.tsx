@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from "react";
-import { Redirect } from "expo-router";
+import { Redirect } from "../../navigation";
 import { Button, Loading, Notice, Screen } from "../../components/ui";
 import type { Page } from "../../lib/api";
 import { useResource } from "../../lib/useResource";

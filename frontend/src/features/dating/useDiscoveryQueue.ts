@@ -5,9 +5,9 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { useFocusEffect } from "expo-router";
-import { Image } from "expo-image";
-import { randomUUID } from "expo-crypto";
+import { useFocusEffect } from "../../navigation";
+import { prefetchPhoto } from "../../platform/Image";
+import { v4 as randomUUID } from "uuid";
 import { api, photoSource, type Page } from "../../lib/api";
 import type { DatingProfile } from "./types";
 import { createDiscoveryQueue, DISCOVERY_LOOKAHEAD } from "./discoveryQueue";
@@ -54,16 +54,7 @@ export function useDiscoveryQueue() {
       if (!id || photos.requested.has(id)) continue;
       photos.requested.add(id);
       const source = photos.source(id);
-      void Image.prefetch(source.uri, {
-        headers: source.headers,
-        cachePolicy: "memory",
-      })
-        .then((loaded) => {
-          if (!loaded) photos.requested.delete(id);
-        })
-        .catch(() => {
-          photos.requested.delete(id);
-        });
+      prefetchPhoto(source);
     }
   }, [state.items, photos]);
   return { ...state, ...queue, photoSource: photos.source };

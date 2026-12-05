@@ -7,7 +7,8 @@ import {
   useState,
 } from "react";
 import { Platform } from "react-native";
-import * as SecureStore from "expo-secure-store";
+import { getToken, setToken } from "../../platform/secureSession";
+import { clearPhotoCache } from "../../platform/Image";
 import { api, setCredentials, setUnauthorizedHandler } from "../../lib/api";
 
 export type User = {
@@ -41,8 +42,7 @@ let nativeToken: string | null = null;
 async function storeToken(value: string | null) {
   nativeToken = value;
   if (Platform.OS !== "web") {
-    if (value) await SecureStore.setItemAsync("fufu-session", value);
-    else await SecureStore.deleteItemAsync("fufu-session");
+    await setToken(value);
   }
 }
 export function AuthProvider({ children }: PropsWithChildren) {
@@ -50,6 +50,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const clear = useCallback(() => {
+    clearPhotoCache();
     setCredentials(null, null);
     setUser(null);
     void storeToken(null).catch(() => {});
@@ -68,7 +69,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         nativeToken =
           Platform.OS === "web"
             ? null
-            : await SecureStore.getItemAsync("fufu-session");
+            : await getToken();
         setCredentials(nativeToken, null);
         await refresh();
       } catch (err) {

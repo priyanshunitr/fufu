@@ -1,6 +1,6 @@
 import { View } from "react-native";
-import { Image } from "expo-image";
-import { Ionicons } from "@expo/vector-icons";
+import { Image } from "../../platform/Image";
+import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { useResource } from "../../lib/useResource";
 import { photoSource } from "../../lib/api";
 import { DatingProfile } from "./types";

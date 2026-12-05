@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { Image } from "expo-image";
+import { Image } from "../../platform/Image";
 import { Body, Label } from "../../components/ui";
 import { photoSource } from "../../lib/api";
 import { colors as c } from "../../theme";
