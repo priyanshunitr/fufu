@@ -61,5 +61,8 @@ Inspection confirmed its bundled JS, Ionicons font, both architectures, the Rend
 origin, and absence of the temporary fixture origin. Startup logcat contained no
 AndroidRuntime or ReactNativeJS errors.
 iOS native compilation requires macOS and is not claimed as verified here.
-The existing signed 1.0.0 release APK is historical; this migration verifies a
-debug build and does not claim a newly signed 1.0.1 release artifact.
+Release follow-up: the requested signed 1.0.1 APK was subsequently built against
+Render with the existing key. Signature, update-certificate consistency, bundled
+assets, API origin, secret exclusion and 16 KiB ZIP alignment checks passed. See
+the [release record](android-release.md). Release-mode interaction testing remains
+pending; no native smoke-test coverage beyond the checks above is implied.

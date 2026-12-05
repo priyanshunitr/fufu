@@ -50,7 +50,24 @@ Sign in with an email/password account. Accounts created under code-free develop
 
 The matching plain React Native iOS project is checked in. On macOS, install the Gemfile dependencies, run `bundle exec pod install` in `frontend/ios`, then open `fufu.xcworkspace`. iOS native compilation must be verified on a Mac. Web remains available through `npm run web` and `npm run build:web`.
 
-The build record below is historical and describes the pre-migration APK.
+## Verified build — 2026-12-06
+
+The plain React Native release built successfully from `e52cfb7` as
+`artifacts/android/fufu-1.0.1.apk` (42,951,842 bytes, version code 2). It uses
+`https://fufu-ofqd.onrender.com` and includes arm64-v8a and x86_64.
+
+SHA-256: `6101d5008c27f3976f640f09a45295fcb8a6f528e8d8e9b8a74a91a29fb85f29`.
+
+APK signature verification and 16 KiB ZIP alignment passed. Its signing
+certificate matches the previous 1.0.0 APK, preserving the update path.
+Inspection confirmed bundled JavaScript and fonts, the Render origin, absence
+of the temporary fixture origin and configured backend/signing secrets, minimum
+SDK 24, target SDK 36, no debuggable flag, backups disabled and cleartext traffic
+disabled. The source API configuration was restored after building.
+
+This release APK has not been installed for a release-mode interaction test;
+the migration's debug startup and remaining native smoke-test limitations are
+recorded in [progress](progress.md). The older build record below is historical.
 
 ## Verified build — 2026-12-05
 
