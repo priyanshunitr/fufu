@@ -52,7 +52,7 @@ export default function Photos() {
   }
   return (
     <Screen
-      title="A face to the name."
+      title="Edit photos"
       subtitle="Up to six photos. Only your dating profile uses these photos."
     >
       <Notice text={error || photos.error} error />

@@ -36,6 +36,12 @@ func TestChatRetryReadUnmatchAndReports(t *testing.T) {
 	}
 	id := messages[0].(map[string]any)["id"].(string)
 	inbox := items(t, a, "/matches", bob)
+	if inbox[0].(map[string]any)["last_message"] != body["body"] {
+		t.Fatal("inbox preview does not contain the latest message")
+	}
+	if len(items(t, a, "/matches", other)) != 0 {
+		t.Fatal("inbox preview exposed another person's conversation")
+	}
 	if inbox[0].(map[string]any)["unread"] != float64(1) {
 		t.Fatalf("wrong unread count: %v", inbox)
 	}

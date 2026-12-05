@@ -1,50 +1,134 @@
+import { useState } from "react";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import {
   Screen,
-  Card,
-  Body,
+  AppHeader,
   Button,
   Notice,
   Loading,
 } from "../../components/ui";
 import { usePaged } from "../../lib/usePaged";
 import { Match } from "../../features/dating/types";
+import { Avatar } from "../../features/dating/Avatar";
+import { colors as c } from "../../theme";
 export default function Chats() {
   const matches = usePaged<Match>("/matches");
+  const [search, setSearch] = useState("");
+  const items = matches.items.filter((m) =>
+    m.display_name.toLowerCase().includes(search.toLowerCase()),
+  );
+  const active = matches.items.filter((m) => m.status === "active");
   return (
     <Screen
-      title="Good conversations."
-      subtitle="Connections that go both ways."
+      title="Chats"
+      header={<AppHeader />}
       onRefresh={matches.refresh}
       refreshing={matches.loading}
     >
+      <View style={styles.search}>
+        <Ionicons name="search" color={c.muted} size={20} />
+        <TextInput
+          accessibilityLabel="Search matches"
+          placeholder="Search your matches"
+          placeholderTextColor={c.muted}
+          value={search}
+          onChangeText={setSearch}
+          style={styles.searchInput}
+        />
+      </View>
       <Notice text={matches.error} error />
       {matches.loading && <Loading />}
-      {!matches.loading && !matches.items.length && (
-        <Card>
-          <Body>Your matches will appear here after a mutual like.</Body>
-        </Card>
+      <Text style={styles.heading}>
+        New matches{" "}
+        <Text style={{ color: c.muted, fontSize: 14 }}>{active.length}</Text>
+      </Text>
+      {!!active.length && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 20, paddingVertical: 6 }}
+        >
+          {active.slice(0, 12).map((m) => (
+            <Pressable
+              key={m.id}
+              accessibilityRole="button"
+              accessibilityLabel={"Chat with " + m.display_name}
+              onPress={() => router.push("/chat/" + m.id)}
+              style={{ alignItems: "center", width: 82, gap: 9 }}
+            >
+              <View style={styles.ring}>
+                <Avatar userID={m.user_id} size={70} />
+              </View>
+              <Text numberOfLines={1} style={styles.matchName}>
+                {m.display_name}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
       )}
-      {matches.items.map((m) => (
-        <Card key={m.id}>
+      <Text style={[styles.heading, { marginTop: 12 }]}>Messages</Text>
+      {!matches.loading && !matches.items.length && (
+        <View style={styles.empty}>
+          <Ionicons name="chatbubbles-outline" size={60} color={c.primary} />
+          <Text style={styles.emptyTitle}>Start with a match</Text>
+          <Text style={styles.emptyCopy}>
+            When you both like each other, your conversation starts here.
+          </Text>
           <Button
-            title={
-              "Open conversation" +
-              (m.unread ? " · " + m.unread + " unread" : "")
-            }
-            onPress={() => router.push("/chat/" + m.id)}
+            title="Discover people"
+            onPress={() => router.navigate("/discover")}
           />
-          <Body>
-            {m.display_name} · {m.status === "active" ? "Matched" : "Ended"}
-          </Body>
-          {m.status === "active" && (
-            <Button
-              title="View profile"
-              secondary
-              onPress={() => router.push(`/dating-profile/${m.user_id}`)}
-            />
+        </View>
+      )}
+      {!matches.loading && !!matches.items.length && !items.length && (
+        <Text style={styles.emptyCopy}>No matches found for “{search}”.</Text>
+      )}
+      {items.map((m) => (
+        <Pressable
+          key={m.id}
+          accessibilityRole="button"
+          accessibilityLabel={
+            "Open conversation with " +
+            m.display_name +
+            (m.unread ? ", " + m.unread + " unread" : "")
+          }
+          onPress={() => router.push("/chat/" + m.id)}
+          style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+        >
+          <Avatar
+            userID={m.status === "active" ? m.user_id : undefined}
+            size={70}
+          />
+          <View style={{ flex: 1, gap: 7 }}>
+            <Text numberOfLines={1} style={styles.name}>
+              {m.display_name}
+            </Text>
+            <Text
+              numberOfLines={1}
+              style={{ color: m.unread ? c.ink : c.muted, fontSize: 14 }}
+            >
+              {m.status !== "active"
+                ? "Connection ended"
+                : m.last_message || "You matched. Make the first move."}
+            </Text>
+          </View>
+          {!!m.unread && (
+            <View style={styles.unread}>
+              <Text style={{ color: "white", fontWeight: "700", fontSize: 11 }}>
+                {m.unread}
+              </Text>
+            </View>
           )}
-        </Card>
+        </Pressable>
       ))}
       {matches.next && (
         <Button
@@ -54,7 +138,51 @@ export default function Chats() {
           onPress={matches.more}
         />
       )}
-      <Button title="Refresh matches" secondary onPress={matches.refresh} />
     </Screen>
   );
 }
+const styles = StyleSheet.create({
+  search: {
+    flexDirection: "row",
+    gap: 10,
+    alignItems: "center",
+    borderBottomWidth: 1,
+    borderBottomColor: c.line,
+    paddingBottom: 13,
+  },
+  searchInput: { flex: 1, fontSize: 16, paddingVertical: 5, color: c.ink },
+  heading: { fontSize: 19, fontWeight: "700", color: c.primary },
+  ring: {
+    padding: 3,
+    borderWidth: 2,
+    borderColor: c.primary,
+    borderRadius: 44,
+  },
+  matchName: { fontSize: 13, color: c.ink, fontWeight: "600" },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 15,
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: c.line,
+  },
+  name: { fontSize: 19, fontWeight: "700", color: c.ink },
+  unread: {
+    backgroundColor: c.primary,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 5,
+  },
+  empty: { alignItems: "center", gap: 20, paddingVertical: 36 },
+  emptyTitle: { fontSize: 22, fontWeight: "700", color: c.ink },
+  emptyCopy: {
+    color: c.muted,
+    fontSize: 15,
+    lineHeight: 23,
+    textAlign: "center",
+  },
+});

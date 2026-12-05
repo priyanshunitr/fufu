@@ -7,7 +7,7 @@ export default function Profile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useResource<DatingProfile>("/dating-profiles/" + id);
   return (
-    <Screen title="A little about them.">
+    <Screen title={data.data?.display_name ?? "Profile"}>
       <Notice text={data.error} error />
       {data.loading && <Loading />}
       {data.data && (

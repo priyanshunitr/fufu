@@ -199,7 +199,7 @@ func (a *App) matches(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return a.page(w, r, `SELECT jsonb_build_object('id',m.id,'user_id',u.id,'display_name',p.display_name,'status',m.status,'created_at',m.created_at,'unread',(SELECT count(*) FROM messages ms WHERE ms.match_id=m.id AND ms.sender_id<>$1 AND ms.sequence>COALESCE((SELECT read_sequence FROM conversation_states cs WHERE cs.match_id=m.id AND cs.user_id=$1),0)))`+matchFrom+` WHERE `+matchAccess+` AND NOT EXISTS(SELECT 1 FROM conversation_states cs WHERE cs.match_id=m.id AND cs.user_id=$1 AND cs.hidden) AND (m.created_at,m.id)<($2::timestamptz,$3::uuid) ORDER BY m.created_at DESC,m.id DESC LIMIT 31`, who(r).ID, t, id)
+	return a.page(w, r, `SELECT jsonb_build_object('id',m.id,'user_id',u.id,'display_name',p.display_name,'status',m.status,'created_at',m.created_at,'last_message',(SELECT left(ms.body,200) FROM messages ms WHERE ms.match_id=m.id ORDER BY ms.sequence DESC LIMIT 1),'unread',(SELECT count(*) FROM messages ms WHERE ms.match_id=m.id AND ms.sender_id<>$1 AND ms.sequence>COALESCE((SELECT read_sequence FROM conversation_states cs WHERE cs.match_id=m.id AND cs.user_id=$1),0)))`+matchFrom+` WHERE `+matchAccess+` AND NOT EXISTS(SELECT 1 FROM conversation_states cs WHERE cs.match_id=m.id AND cs.user_id=$1 AND cs.hidden) AND (m.created_at,m.id)<($2::timestamptz,$3::uuid) ORDER BY m.created_at DESC,m.id DESC LIMIT 31`, who(r).ID, t, id)
 }
 func (a *App) unmatch(w http.ResponseWriter, r *http.Request) error {
 	if !validID(r.PathValue("id")) {

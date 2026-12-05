@@ -11,7 +11,7 @@ export default function Index() {
           ? "/sign-in"
           : !user.onboarded
             ? "/onboarding"
-            : "/(tabs)/communities"
+            : "/(tabs)/discover"
       }
     />
   );

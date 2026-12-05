@@ -1,7 +1,18 @@
 import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { colors as c } from "../../theme";
 import { router } from "expo-router";
 import { randomUUID } from "expo-crypto";
-import { Card, Body, Button, Field, Notice, Label } from "../../components/ui";
+import {
+  Card,
+  Body,
+  Button,
+  Field,
+  Notice,
+  Label,
+  IconButton,
+} from "../../components/ui";
 import { api, message } from "../../lib/api";
 import { Post } from "./types";
 export function PostCard({
@@ -17,6 +28,7 @@ export function PostCard({
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [menu, setMenu] = useState(manage);
   const [title, setTitle] = useState(post.title);
   const [body, setBody] = useState(post.body);
   async function act(method: string, suffix = "", data?: unknown) {
@@ -34,12 +46,36 @@ export function PostCard({
   }
   return (
     <Card>
-      <Label>
-        {post.community_name} · {post.author_name}
-      </Label>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: 19,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: c.sage,
+          }}
+        >
+          <Ionicons name="people" size={21} color={c.primary} />
+        </View>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Label>{post.author_name}</Label>
+          <Text style={{ color: c.muted, fontSize: 12 }}>
+            {post.community_name}
+          </Text>
+        </View>
+        <IconButton
+          icon="ellipsis-horizontal"
+          label="Post options"
+          onPress={() => setMenu((v) => !v)}
+        />
+      </View>
       <Body muted>
         {new Date(post.created_at).toLocaleString()}
-        {post.updated_at && post.updated_at !== post.created_at ? " · Edited" : ""}
+        {post.updated_at && post.updated_at !== post.created_at
+          ? " · Edited"
+          : ""}
       </Body>
       {editing ? (
         <>
@@ -75,53 +111,84 @@ export function PostCard({
       )}
       <Notice text={error} error />
       {!manage && (
-        <>
-          <Button
-            title={`${post.reacted ? "Liked" : "Like"} · ${post.reaction_count}`}
-            secondary
+        <View
+          style={{
+            flexDirection: "row",
+            gap: 22,
+            borderTopWidth: 1,
+            borderTopColor: c.line,
+            paddingTop: 4,
+          }}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${post.reacted ? "Liked" : "Like"} · ${post.reaction_count}`}
             disabled={busy}
             onPress={() => act(post.reacted ? "DELETE" : "PUT", "/reaction")}
-          />
-          <Button
-            title={`Discussion · ${post.comment_count} replies`}
-            secondary
-            onPress={() => router.push(`/post/${post.id}`)}
-          />
-        </>
-      )}
-      {post.is_owner ? (
-        <>
-          <Button
-            title="Edit post"
-            secondary
-            onPress={() => setEditing(true)}
-          />
-          <Button
-            title={deleting ? "Confirm delete post" : "Delete post"}
-            secondary
-            disabled={busy}
-            onPress={() => (deleting ? act("DELETE") : setDeleting(true))}
-          />
-          {deleting && (
-            <Button
-              title="Keep post"
-              secondary
-              onPress={() => setDeleting(false)}
+            style={{
+              minHeight: 44,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 7,
+            }}
+          >
+            <Ionicons
+              name={post.reacted ? "heart" : "heart-outline"}
+              color={post.reacted ? c.primary : c.muted}
+              size={22}
             />
-          )}
-        </>
-      ) : (
-        <Button
-          title="Report or block"
-          secondary
-          onPress={() =>
-            router.push({
-              pathname: "/report",
-              params: { post_id: post.id, user_id: post.author_id },
-            })
-          }
-        />
+            <Text style={{ color: c.muted }}>{post.reaction_count}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Discussion · ${post.comment_count} replies`}
+            onPress={() => router.push(`/post/${post.id}`)}
+            style={{
+              minHeight: 44,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 7,
+            }}
+          >
+            <Ionicons name="chatbubble-outline" color={c.muted} size={21} />
+            <Text style={{ color: c.muted }}>{post.comment_count} replies</Text>
+          </Pressable>
+        </View>
       )}
+      {menu &&
+        (post.is_owner ? (
+          <>
+            <Button
+              title="Edit post"
+              secondary
+              onPress={() => setEditing(true)}
+            />
+            <Button
+              title={deleting ? "Confirm delete post" : "Delete post"}
+              secondary
+              disabled={busy}
+              onPress={() => (deleting ? act("DELETE") : setDeleting(true))}
+            />
+            {deleting && (
+              <Button
+                title="Keep post"
+                secondary
+                onPress={() => setDeleting(false)}
+              />
+            )}
+          </>
+        ) : (
+          <Button
+            title="Report or block"
+            secondary
+            onPress={() =>
+              router.push({
+                pathname: "/report",
+                params: { post_id: post.id, user_id: post.author_id },
+              })
+            }
+          />
+        ))}
     </Card>
   );
 }

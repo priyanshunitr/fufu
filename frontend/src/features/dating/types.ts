@@ -28,4 +28,5 @@ export type Match = {
   status: string;
   created_at: string;
   unread?: number;
+  last_message?: string | null;
 };

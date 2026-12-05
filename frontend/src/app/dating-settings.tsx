@@ -164,7 +164,7 @@ export default function Settings() {
   const data = useResource<DatingSettings | null>("/me/dating-profile");
   return (
     <Screen
-      title="Make room for a connection."
+      title="Discovery settings"
       subtitle="Dating is optional. Your community profile stays separate."
     >
       <Button

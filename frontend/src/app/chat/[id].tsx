@@ -1,18 +1,30 @@
 import { useState } from "react";
+import {
+  FlatList,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { randomUUID } from "expo-crypto";
+import { Ionicons } from "@expo/vector-icons";
 import {
-  Screen,
-  Card,
-  Body,
-  Label,
   Button,
-  Field,
+  IconButton,
+  MenuRow,
   Notice,
   Loading,
 } from "../../components/ui";
 import { api, message } from "../../lib/api";
 import { useChat } from "../../features/chat/useChat";
+import { Avatar } from "../../features/dating/Avatar";
+import { colors as c } from "../../theme";
 export default function Chat() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const chat = useChat(id);
@@ -21,8 +33,10 @@ export default function Chat() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState("");
+  const [menu, setMenu] = useState(false);
   const [ending, setEnding] = useState(false);
   async function send() {
+    if (busy || !body.trim()) return;
     setBusy(true);
     setFailed(false);
     setError("");
@@ -47,6 +61,7 @@ export default function Chat() {
     try {
       await api("/matches/" + id, { method: "DELETE" });
       setEnding(false);
+      setMenu(false);
       await chat.refresh();
     } catch (err) {
       setError(message(err));
@@ -62,143 +77,328 @@ export default function Chat() {
       setError(message(err));
     }
   }
+  const report = (messageID?: string) => {
+    if (!chat.match) return;
+    setMenu(false);
+    router.push({
+      pathname: "/report",
+      params: {
+        user_id: chat.match.user_id,
+        ...(messageID ? { message_id: messageID } : {}),
+      },
+    });
+  };
   return (
-    <Screen
-      title={chat.match?.display_name ?? "Your conversation"}
-      subtitle={
-        chat.match?.status === "ended"
-          ? "This conversation has ended. You can still report past messages."
-          : "A hello is a good place to start."
-      }
-      onRefresh={chat.refresh}
-      refreshing={chat.loading}
-    >
-      <Notice text={error || chat.error} error />
-      {chat.loading && <Loading />}
-      {chat.match && (
-        <>
-          {chat.match.status === "active" && (
-            <Button
-              title="View profile"
-              secondary
-              onPress={() =>
-                router.push("/dating-profile/" + chat.match!.user_id)
-              }
-            />
-          )}
-          {chat.next && (
-            <Button
-              title="Load older messages"
-              secondary
-              busy={chat.busy}
-              onPress={chat.more}
-            />
-          )}
-          {[...chat.items].reverse().map((m) => (
-            <Card key={m.id}>
-              <Label>{m.mine ? "You" : chat.match!.display_name}</Label>
-              <Body>{m.body}</Body>
-              <Body muted>
-                {new Date(m.created_at).toLocaleString()}
-                {m.mine ? (m.read ? " · Read" : " · Sent") : ""}
-              </Body>
-              {!m.mine && (
-                <Button
-                  title="Report message"
-                  secondary
-                  onPress={() =>
-                    router.push({
-                      pathname: "/report",
-                      params: {
-                        user_id: chat.match!.user_id,
-                        message_id: m.id,
-                      },
-                    })
-                  }
-                />
-              )}
-            </Card>
-          ))}
-          {!chat.items.length && (
-            <Body muted>
-              No messages yet. Say something about a shared interest.
-            </Body>
-          )}
-          {chat.match.status === "active" ? (
-            <>
-              <Card>
-                <Field
-                  label="Message"
-                  value={body}
-                  onChangeText={(v) => {
-                    setBody(v);
-                    setClientID(randomUUID());
-                    setFailed(false);
-                  }}
-                  editable={!busy}
-                  multiline
-                  maxLength={2000}
-                />
-                <Notice
-                  text={
-                    busy
-                      ? "Sending…"
-                      : failed
-                        ? "Not confirmed. Retry safely with the same message."
-                        : undefined
-                  }
-                />
-                <Button
-                  title={failed ? "Retry message" : "Send message"}
-                  busy={busy}
-                  disabled={!body.trim()}
-                  onPress={send}
-                />
-              </Card>
-              <Button
-                title={ending ? "Confirm unmatch" : "Unmatch"}
-                secondary
-                disabled={busy}
-                onPress={() => (ending ? unmatch() : setEnding(true))}
-              />
-              {ending && (
-                <>
-                  <Body>
-                    Sending stops for both people. This connection will not be
-                    recreated automatically.
-                  </Body>
-                  <Button
-                    title="Keep connection"
-                    secondary
-                    onPress={() => setEnding(false)}
-                  />
-                </>
-              )}
-            </>
-          ) : (
-            <Button
-              title="Remove conversation from inbox"
-              secondary
-              onPress={hide}
-            />
-          )}
-          <Button
-            title="Report or block person"
-            secondary
-            onPress={() =>
-              router.push({
-                pathname: "/report",
-                params: { user_id: chat.match!.user_id },
-              })
-            }
+    <SafeAreaView style={styles.safe}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.frame}
+      >
+        <View style={styles.header}>
+          <IconButton
+            icon="chevron-back"
+            label="Back to chats"
+            color={c.primary}
+            onPress={() => router.replace("/chats")}
           />
-        </>
-      )}
-      <Button
-        title="Back to chats"
-        secondary
-        onPress={() => router.replace("/chats")}
-      />
-    </Screen>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="View profile"
+            disabled={chat.match?.status !== "active"}
+            onPress={() =>
+              router.push("/dating-profile/" + chat.match!.user_id)
+            }
+            style={styles.person}
+          >
+            <Avatar
+              userID={
+                chat.match?.status === "active" ? chat.match.user_id : undefined
+              }
+              size={36}
+            />
+            <Text numberOfLines={1} style={styles.name}>
+              {chat.match?.display_name ?? "Conversation"}
+            </Text>
+          </Pressable>
+          <IconButton
+            icon="ellipsis-horizontal"
+            label="Conversation options"
+            onPress={() => setMenu(true)}
+          />
+        </View>
+        {!!(error || chat.error) && (
+          <View style={{ padding: 14, gap: 8 }}>
+            <Notice text={error || chat.error} error />
+            <Button
+              title="Refresh conversation"
+              secondary
+              onPress={chat.refresh}
+            />
+          </View>
+        )}
+        {chat.loading && <Loading />}
+        <FlatList
+          inverted
+          data={chat.items}
+          keyExtractor={(m) => m.id}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.messages}
+          ListFooterComponent={
+            <View style={styles.history}>
+              <Text style={styles.matchDate}>
+                {chat.match
+                  ? "You matched on " +
+                    new Date(chat.match.created_at).toLocaleDateString(
+                      undefined,
+                      { month: "long", day: "numeric" },
+                    )
+                  : ""}
+              </Text>
+              {chat.next && (
+                <Button
+                  title="Load older messages"
+                  secondary
+                  busy={chat.busy}
+                  onPress={chat.more}
+                />
+              )}
+              {!chat.items.length && !chat.loading && (
+                <Text style={styles.matchDate}>
+                  Say hello. Ask about something you have in common.
+                </Text>
+              )}
+            </View>
+          }
+          renderItem={({ item: m }) => (
+            <View
+              style={[styles.messageRow, m.mine && { alignItems: "flex-end" }]}
+            >
+              <Pressable
+                accessibilityRole={!m.mine ? "button" : undefined}
+                accessibilityLabel={
+                  m.body + (!m.mine ? ". Long press to report message." : "")
+                }
+                onLongPress={!m.mine ? () => report(m.id) : undefined}
+                style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}
+              >
+                <Text style={[styles.message, m.mine && { color: "white" }]}>
+                  {m.body}
+                </Text>
+              </Pressable>
+              <Text style={styles.time}>
+                {new Date(m.created_at).toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+                {m.mine ? (m.read ? " · Read" : " · Sent") : ""}
+              </Text>
+            </View>
+          )}
+        />
+        {chat.match?.status === "active" ? (
+          <View style={styles.composerWrap}>
+            {failed && (
+              <Notice text="Message not confirmed. Tap send to retry." error />
+            )}
+            <View style={styles.composer}>
+              <TextInput
+                accessibilityLabel="Message"
+                placeholder="Type a message…"
+                placeholderTextColor={c.muted}
+                value={body}
+                onChangeText={(value) => {
+                  setBody(value);
+                  setClientID(randomUUID());
+                  setFailed(false);
+                }}
+                editable={!busy}
+                multiline
+                maxLength={2000}
+                style={styles.input}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={failed ? "Retry message" : "Send message"}
+                accessibilityState={{ disabled: busy || !body.trim() }}
+                disabled={busy || !body.trim()}
+                onPress={send}
+                style={[
+                  styles.send,
+                  (busy || !body.trim()) && { opacity: 0.35 },
+                ]}
+              >
+                <Ionicons name="arrow-up" size={23} color="white" />
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          chat.match && (
+            <View style={{ padding: 20, gap: 12 }}>
+              <Text style={styles.matchDate}>This conversation has ended.</Text>
+              <Button
+                title="Remove conversation from inbox"
+                secondary
+                onPress={hide}
+              />
+            </View>
+          )
+        )}
+      </KeyboardAvoidingView>
+      <Modal
+        visible={menu}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          setMenu(false);
+          setEnding(false);
+        }}
+      >
+        <View style={styles.modal}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close conversation options"
+            onPress={() => {
+              setMenu(false);
+              setEnding(false);
+            }}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={styles.sheet}>
+            <Text style={styles.sheetTitle}>Conversation options</Text>
+            <Notice text={error} error />
+            {chat.match?.status === "active" && (
+              <MenuRow
+                icon="person-outline"
+                title="View profile"
+                onPress={() => {
+                  setMenu(false);
+                  router.push("/dating-profile/" + chat.match!.user_id);
+                }}
+              />
+            )}
+            <MenuRow
+              icon="flag-outline"
+              title="Report or block person"
+              onPress={() => report()}
+            />
+            {chat.match?.status === "active" && (
+              <MenuRow
+                icon="heart-dislike-outline"
+                title="Unmatch"
+                danger
+                onPress={() => setEnding(true)}
+              />
+            )}
+            {ending && (
+              <View style={{ padding: 16, gap: 12 }}>
+                <Text style={styles.matchDate}>
+                  This ends messaging for both people. This connection cannot be
+                  restored.
+                </Text>
+                <Button title="Confirm unmatch" busy={busy} onPress={unmatch} />
+                <Button
+                  title="Keep connection"
+                  secondary
+                  onPress={() => setEnding(false)}
+                />
+              </View>
+            )}
+            <Button
+              title="Close"
+              secondary
+              onPress={() => {
+                setMenu(false);
+                setEnding(false);
+              }}
+            />
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
   );
 }
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: "white" },
+  frame: { flex: 1, width: "100%", maxWidth: 640, alignSelf: "center" },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 8,
+    minHeight: 65,
+    borderBottomColor: c.line,
+    borderBottomWidth: 1,
+  },
+  person: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+  },
+  name: { fontSize: 18, fontWeight: "600", color: c.ink, maxWidth: "75%" },
+  messages: { paddingHorizontal: 18, paddingVertical: 18, flexGrow: 1 },
+  history: { padding: 18, gap: 20 },
+  matchDate: {
+    color: c.muted,
+    textAlign: "center",
+    fontSize: 13,
+    lineHeight: 21,
+  },
+  messageRow: { alignItems: "flex-start", marginBottom: 16, gap: 5 },
+  bubble: {
+    maxWidth: "84%",
+    paddingHorizontal: 17,
+    paddingVertical: 12,
+    borderRadius: 23,
+  },
+  mine: { backgroundColor: c.blue, borderBottomRightRadius: 5 },
+  theirs: { backgroundColor: c.soft, borderBottomLeftRadius: 5 },
+  message: { fontSize: 16, lineHeight: 23, color: c.ink },
+  time: { fontSize: 10, color: c.muted, paddingHorizontal: 5 },
+  composerWrap: {
+    padding: 12,
+    borderTopWidth: 1,
+    borderTopColor: c.line,
+    gap: 6,
+  },
+  composer: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    borderWidth: 1,
+    borderColor: "#DADDE2",
+    borderRadius: 26,
+    padding: 6,
+    gap: 8,
+  },
+  input: {
+    flex: 1,
+    fontSize: 16,
+    minHeight: 38,
+    maxHeight: 120,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    color: c.ink,
+  },
+  send: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: c.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modal: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    justifyContent: "flex-end",
+  },
+  sheet: {
+    padding: 22,
+    paddingBottom: 35,
+    backgroundColor: "white",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    gap: 10,
+  },
+  sheetTitle: { fontSize: 21, fontWeight: "700", color: c.ink, padding: 12 },
+});
