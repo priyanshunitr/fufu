@@ -4,7 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 import { api, setCredentials, setUnauthorizedHandler } from '../../lib/api';
 
 export type User = { id: string; email: string; display_name: string; bio: string; interests: string[]; birth_date: string | null; onboarded: boolean; role: 'member' | 'moderator' | 'admin'; csrf_token: string; community_moderator: boolean };
-type Auth = { user: User | null; loading: boolean; error: string; refresh: () => Promise<User>; signIn: (email: string, code: string) => Promise<User>; signOut: () => Promise<void> };
+type Auth = { user: User | null; loading: boolean; error: string; refresh: () => Promise<User>; signIn: (email: string, code: string) => Promise<User>; signOut: () => Promise<void>; clearSession: () => void };
 const AuthContext = createContext<Auth | null>(null);
 let nativeToken: string | null = null;
 async function storeToken(value: string | null) { nativeToken = value; if (Platform.OS !== 'web') { if (value) await SecureStore.setItemAsync('fufu-session', value); else await SecureStore.deleteItemAsync('fufu-session'); } }
@@ -29,7 +29,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     await storeToken(result.token ?? null); setCredentials(nativeToken, result.csrf_token); setError(''); return refresh();
   }
   async function signOut() { await api('/auth/logout', { method: 'POST' }); clear(); }
-  return <AuthContext.Provider value={{ user, loading, error, refresh, signIn, signOut }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, error, refresh, signIn, signOut, clearSession: clear }}>{children}</AuthContext.Provider>;
 }
 export function useAuth() { const value = useContext(AuthContext); if (!value) throw new Error('AuthProvider is missing'); return value; }
+
 

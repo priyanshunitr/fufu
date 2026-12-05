@@ -20,5 +20,6 @@ export default function SignIn() {
     <Body muted>Email verification confirms access to your inbox. Your email stays private and community activity never automatically enables dating.</Body>
     <Button title="Read the community rules" secondary onPress={() => router.push('/rules')} />
     {__DEV__ && <Notice text="Local development: sign-in emails are captured in Mailpit at http://localhost:8025. They are not delivered externally." />}
-  </Screen>;
+  <Button title="Account appeal & support" secondary onPress={() => router.push('/support')} /><Button title="Privacy summary" secondary onPress={() => router.push('/privacy')} /></Screen>;
 }
+

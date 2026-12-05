@@ -103,6 +103,7 @@ func (a *App) report(w http.ResponseWriter, r *http.Request) error {
 		UserID    string `json:"user_id"`
 		PostID    string `json:"post_id"`
 		CommentID string `json:"comment_id"`
+		MessageID string `json:"message_id"`
 		Category  string `json:"category"`
 		Details   string `json:"details"`
 	}
@@ -110,7 +111,7 @@ func (a *App) report(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	count := 0
-	for _, v := range []string{in.UserID, in.PostID, in.CommentID} {
+	for _, v := range []string{in.UserID, in.PostID, in.CommentID, in.MessageID} {
 		if v != "" {
 			if !validID(v) {
 				return bad("Invalid report target.")
@@ -126,6 +127,15 @@ func (a *App) report(w http.ResponseWriter, r *http.Request) error {
 	}
 	var id string
 	evidence := []byte(`{}`)
+	if in.MessageID != "" {
+		var matchID string
+		if err := a.DB.QueryRow(r.Context(), `SELECT match_id,sender_id,jsonb_build_object('body',body) FROM messages WHERE id=$1`, in.MessageID).Scan(&matchID, &in.UserID, &evidence); err != nil {
+			return err
+		}
+		if _, err := a.conversationAccess(r, matchID); err != nil {
+			return err
+		}
+	}
 	if in.PostID != "" {
 		if err := a.visiblePostID(r, in.PostID, false); err != nil {
 			return err
@@ -146,7 +156,7 @@ func (a *App) report(w http.ResponseWriter, r *http.Request) error {
 	if in.UserID == who(r).ID {
 		return bad("You cannot report yourself.")
 	}
-	err := a.DB.QueryRow(r.Context(), `INSERT INTO reports(reporter_id,target_user_id,category,details,post_id,comment_id,evidence) SELECT $1,id,$3,$4,NULLIF($5,'')::uuid,NULLIF($6,'')::uuid,$7::jsonb FROM users WHERE id=$2 RETURNING id`, who(r).ID, in.UserID, in.Category, strings.TrimSpace(in.Details), in.PostID, in.CommentID, evidence).Scan(&id)
+	err := a.DB.QueryRow(r.Context(), `INSERT INTO reports(reporter_id,target_user_id,category,details,post_id,comment_id,evidence,message_id) SELECT $1,id,$3,$4,NULLIF($5,'')::uuid,NULLIF($6,'')::uuid,$7::jsonb,NULLIF($8,'')::uuid FROM users WHERE id=$2 RETURNING id`, who(r).ID, in.UserID, in.Category, strings.TrimSpace(in.Details), in.PostID, in.CommentID, evidence, in.MessageID).Scan(&id)
 	if err != nil {
 		return err
 	}
@@ -218,7 +228,7 @@ func (a *App) adminReports(w http.ResponseWriter, r *http.Request) error {
 	if err := a.moderator(r); err != nil {
 		return err
 	}
-	return a.items(w, r, `SELECT jsonb_build_object('id',r.id,'target_user_id',target_user_id,'post_id',post_id,'comment_id',comment_id,'evidence',evidence,'category',category,'details',details,'status',status,'assigned_to',assigned_to,'created_at',created_at) FROM reports r WHERE `+reportScope+` ORDER BY (status='open') DESC,created_at DESC LIMIT 100`, who(r).ID, who(r).Role)
+	return a.items(w, r, `SELECT jsonb_build_object('id',r.id,'target_user_id',target_user_id,'post_id',post_id,'comment_id',comment_id,'message_id',message_id,'evidence',evidence,'category',category,'details',details,'status',status,'assigned_to',assigned_to,'created_at',created_at) FROM reports r WHERE `+reportScope+` ORDER BY (status='open') DESC,created_at DESC LIMIT 100`, who(r).ID, who(r).Role)
 }
 func (a *App) resolveReport(w http.ResponseWriter, r *http.Request) error {
 	if err := a.moderator(r); err != nil {
@@ -242,8 +252,8 @@ func (a *App) resolveReport(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	defer tx.Rollback(r.Context())
-	var target, postID, commentID string
-	if err = tx.QueryRow(r.Context(), `SELECT target_user_id,COALESCE(post_id::text,''),COALESCE(comment_id::text,'') FROM reports r WHERE r.id=$3 AND `+reportScope+` FOR UPDATE`, who(r).ID, who(r).Role, r.PathValue("id")).Scan(&target, &postID, &commentID); err != nil {
+	var target, postID, commentID, messageID string
+	if err = tx.QueryRow(r.Context(), `SELECT target_user_id,COALESCE(post_id::text,''),COALESCE(comment_id::text,''),COALESCE(message_id::text,'') FROM reports r WHERE r.id=$3 AND `+reportScope+` FOR UPDATE`, who(r).ID, who(r).Role, r.PathValue("id")).Scan(&target, &postID, &commentID, &messageID); err != nil {
 		return err
 	}
 	if in.Action == "suspend" {
@@ -262,13 +272,15 @@ func (a *App) resolveReport(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	if in.Action == "remove" {
-		if postID == "" && commentID == "" {
+		if postID == "" && commentID == "" && messageID == "" {
 			return bad("This report has no removable content.")
 		}
 		if postID != "" {
 			_, err = tx.Exec(r.Context(), `UPDATE posts SET status='removed',title='',body='',updated_at=now() WHERE id=$1`, postID)
-		} else {
+		} else if commentID != "" {
 			_, err = tx.Exec(r.Context(), `UPDATE comments SET status='removed',body='',updated_at=now() WHERE id=$1`, commentID)
+		} else {
+			_, err = tx.Exec(r.Context(), `UPDATE messages SET body='[Removed by moderator]' WHERE id=$1`, messageID)
 		}
 		if err != nil {
 			return err

@@ -91,6 +91,8 @@ func New(db *pgxpool.Pool, options Options) *App {
 	a.accountsRoutes()
 	a.communityRoutes()
 	a.datingRoutes()
+	a.chatRoutes()
+	a.lifecycleRoutes()
 	return a
 }
 func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) { a.Mux.ServeHTTP(w, r) }
