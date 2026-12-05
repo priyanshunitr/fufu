@@ -30,7 +30,7 @@ export default function Chats() {
   return (
     <Screen
       title="Chats"
-      header={<AppHeader />}
+      header={<AppHeader title="Chats" />}
       onRefresh={matches.refresh}
       refreshing={matches.loading}
     >
@@ -66,7 +66,7 @@ export default function Chats() {
               style={{ alignItems: "center", width: 82, gap: 9 }}
             >
               <View style={styles.ring}>
-                <Avatar userID={m.user_id} size={70} />
+                <Avatar userID={m.user_id} size={56} />
               </View>
               <Text numberOfLines={1} style={styles.matchName}>
                 {m.display_name}
@@ -78,7 +78,7 @@ export default function Chats() {
       <Text style={[styles.heading, { marginTop: 12 }]}>Messages</Text>
       {!matches.loading && !matches.items.length && (
         <View style={styles.empty}>
-          <Ionicons name="chatbubbles-outline" size={60} color={c.primary} />
+          <Ionicons name="chatbubbles-outline" size={36} color={c.primary} />
           <Text style={styles.emptyTitle}>Start with a match</Text>
           <Text style={styles.emptyCopy}>
             When you both like each other, your conversation starts here.
@@ -106,7 +106,7 @@ export default function Chats() {
         >
           <Avatar
             userID={m.status === "active" ? m.user_id : undefined}
-            size={70}
+            size={56}
           />
           <View style={{ flex: 1, gap: 7 }}>
             <Text numberOfLines={1} style={styles.name}>
@@ -146,16 +146,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 10,
     alignItems: "center",
-    borderBottomWidth: 1,
-    borderBottomColor: c.line,
-    paddingBottom: 13,
+    minHeight: 56,
+    backgroundColor: c.surfaceContainer,
+    borderRadius: 28,
+    paddingHorizontal: 16,
   },
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 5, color: c.ink },
-  heading: { fontSize: 19, fontWeight: "700", color: c.primary },
+  heading: { fontSize: 16, fontWeight: "500", color: c.ink },
   ring: {
     padding: 3,
-    borderWidth: 2,
-    borderColor: c.primary,
+    borderWidth: 0,
     borderRadius: 44,
   },
   matchName: { fontSize: 13, color: c.ink, fontWeight: "600" },
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: c.line,
   },
-  name: { fontSize: 19, fontWeight: "700", color: c.ink },
+  name: { fontSize: 16, fontWeight: "500", color: c.ink },
   unread: {
     backgroundColor: c.primary,
     minWidth: 20,
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
   },
   empty: { alignItems: "center", gap: 20, paddingVertical: 36 },
-  emptyTitle: { fontSize: 22, fontWeight: "700", color: c.ink },
+  emptyTitle: { fontSize: 22, fontWeight: "400", color: c.ink },
   emptyCopy: {
     color: c.muted,
     fontSize: 15,

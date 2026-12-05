@@ -24,14 +24,6 @@ const categoryIcons: Record<string, IconName> = {
   gaming: "game-controller",
   sports: "fitness",
 };
-const categoryColors = [
-  "#E85175",
-  "#8961C8",
-  "#E6A13B",
-  "#379CA5",
-  "#627ACB",
-  "#639C68",
-];
 export default function Communities() {
   const [explore, setExplore] = useState(true);
   const directory = useResource<Page<Community>>("/communities");
@@ -45,7 +37,7 @@ export default function Communities() {
   return (
     <Screen
       title="Explore"
-      header={<AppHeader />}
+      header={<AppHeader title="Explore" />}
       onRefresh={refresh}
       refreshing={explore ? directory.loading : feed.loading}
     >
@@ -74,14 +66,14 @@ export default function Communities() {
       </View>
       {explore ? (
         <>
-          <Text style={styles.title}>Find your people</Text>
+          <Text style={styles.title}>Communities</Text>
           <Text style={styles.subtitle}>
-            Good things start with something in common.
+            Join a conversation about something you enjoy.
           </Text>
           <Notice text={directory.error} error />
           {directory.loading && <Loading />}
           <View style={styles.grid}>
-            {directory.data?.items.map((item, i) => (
+            {directory.data?.items.map((item) => (
               <Pressable
                 key={item.id}
                 accessibilityRole="button"
@@ -90,15 +82,15 @@ export default function Communities() {
                 style={({ pressed }) => [
                   styles.tile,
                   {
-                    backgroundColor: categoryColors[i % categoryColors.length],
+                    backgroundColor: c.surfaceContainer,
                     opacity: pressed ? 0.8 : 1,
                   },
                 ]}
               >
                 <Ionicons
                   name={categoryIcons[item.slug] ?? "people"}
-                  color="white"
-                  size={38}
+                  color={c.primary}
+                  size={28}
                 />
                 <View style={{ gap: 7 }}>
                   <Text style={styles.tileTitle}>{item.name}</Text>
@@ -110,7 +102,7 @@ export default function Communities() {
                 <Ionicons
                   name="arrow-forward"
                   size={20}
-                  color="white"
+                  color={c.primary}
                   style={{ position: "absolute", top: 17, right: 14 }}
                 />
               </Pressable>
@@ -118,7 +110,7 @@ export default function Communities() {
           </View>
           <Button
             title="See your community feed"
-            secondary
+            variant="text"
             onPress={() => setExplore(false)}
           />
         </>
@@ -194,32 +186,37 @@ const styles = StyleSheet.create({
     borderBottomColor: c.line,
     marginBottom: 3,
   },
-  tab: { flex: 1, alignItems: "center", paddingBottom: 14 },
+  tab: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 48,
+  },
   selected: { borderBottomWidth: 3, borderBottomColor: c.primary },
-  tabText: { fontSize: 18, fontWeight: "700", color: c.muted },
-  title: { fontSize: 27, fontWeight: "800", color: c.ink, letterSpacing: -0.6 },
+  tabText: { fontSize: 14, fontWeight: "500", color: c.muted },
+  title: { fontSize: 22, lineHeight: 28, fontWeight: "400", color: c.ink },
   subtitle: { color: c.muted, fontSize: 15, lineHeight: 22, marginTop: -7 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   tile: {
     width: "48%",
     flexGrow: 1,
-    minHeight: 185,
-    borderRadius: 14,
-    padding: 17,
+    minHeight: 144,
+    borderRadius: 12,
+    padding: 16,
     justifyContent: "space-between",
   },
   tileTitle: {
-    color: "white",
-    fontWeight: "800",
-    fontSize: 22,
-    letterSpacing: -0.4,
+    color: c.ink,
+    fontWeight: "500",
+    fontSize: 16,
+    lineHeight: 24,
   },
-  tileSub: { color: "white", fontSize: 12 },
+  tileSub: { color: c.muted, fontSize: 12 },
   chip: {
     borderWidth: 1,
     borderColor: c.line,
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 25,
+    paddingVertical: 14,
+    borderRadius: 8,
   },
 });

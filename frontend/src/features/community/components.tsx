@@ -71,12 +71,12 @@ export function PostCard({
           onPress={() => setMenu((v) => !v)}
         />
       </View>
-      <Body muted>
+      <Text style={{ color: c.muted, fontSize: 12, lineHeight: 18 }}>
         {new Date(post.created_at).toLocaleString()}
         {post.updated_at && post.updated_at !== post.created_at
           ? " · Edited"
           : ""}
-      </Body>
+      </Text>
       {editing ? (
         <>
           <Field
@@ -105,7 +105,18 @@ export function PostCard({
         </>
       ) : (
         <>
-          {!!post.title && <Label>{post.title}</Label>}
+          {!!post.title && (
+            <Text
+              style={{
+                fontSize: 18,
+                lineHeight: 24,
+                fontWeight: "500",
+                color: c.ink,
+              }}
+            >
+              {post.title}
+            </Text>
+          )}
           <Body>{post.body}</Body>
         </>
       )}
@@ -126,7 +137,7 @@ export function PostCard({
             disabled={busy}
             onPress={() => act(post.reacted ? "DELETE" : "PUT", "/reaction")}
             style={{
-              minHeight: 44,
+              minHeight: 48,
               flexDirection: "row",
               alignItems: "center",
               gap: 7,
@@ -144,7 +155,7 @@ export function PostCard({
             accessibilityLabel={`Discussion · ${post.comment_count} replies`}
             onPress={() => router.push(`/post/${post.id}`)}
             style={{
-              minHeight: 44,
+              minHeight: 48,
               flexDirection: "row",
               alignItems: "center",
               gap: 7,

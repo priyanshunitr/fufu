@@ -7,6 +7,7 @@ import {
   AppHeader,
   Card,
   Button,
+  ChoiceChip,
   Field,
   Notice,
   MenuRow,
@@ -80,7 +81,7 @@ export default function Profile() {
       })()
     : null;
   return (
-    <Screen title="Profile" header={<AppHeader />}>
+    <Screen title="Profile" header={<AppHeader title="Profile" />}>
       <View style={styles.hero}>
         <Pressable
           accessibilityRole="button"
@@ -88,7 +89,7 @@ export default function Profile() {
           onPress={() => router.push("/photos")}
           style={styles.ring}
         >
-          <Avatar photoID={photos.data?.items[0]?.id} size={126} />
+          <Avatar photoID={photos.data?.items[0]?.id} size={96} />
           <View style={styles.editBadge}>
             <Ionicons name="camera" size={20} color="white" />
           </View>
@@ -107,7 +108,7 @@ export default function Profile() {
             <View style={styles.circle}>
               <Ionicons name="settings" size={26} color={c.muted} />
             </View>
-            <Text style={styles.actionLabel}>SETTINGS</Text>
+            <Text style={styles.actionLabel}>Settings</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -117,12 +118,12 @@ export default function Profile() {
             <View
               style={[
                 styles.circle,
-                { backgroundColor: c.primary, width: 66, height: 66 },
+                { backgroundColor: c.primary, width: 54, height: 54 },
               ]}
             >
-              <Ionicons name="add" size={37} color="white" />
+              <Ionicons name="add" size={26} color="white" />
             </View>
-            <Text style={styles.actionLabel}>ADD MEDIA</Text>
+            <Text style={styles.actionLabel}>Add photo</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -132,7 +133,7 @@ export default function Profile() {
             <View style={styles.circle}>
               <Ionicons name="pencil" size={25} color={c.muted} />
             </View>
-            <Text style={styles.actionLabel}>EDIT PROFILE</Text>
+            <Text style={styles.actionLabel}>Edit profile</Text>
           </Pressable>
         </View>
       </View>
@@ -157,10 +158,11 @@ export default function Profile() {
           <Notice text={catalog.error} error />
           <View style={s.row}>
             {catalog.data?.items.map((i) => (
-              <Pressable
+              <ChoiceChip
                 key={i.id}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: interests.includes(i.id) }}
+                label={i.name}
+                multiple
+                selected={interests.includes(i.id)}
                 onPress={() =>
                   setInterests((current) =>
                     current.includes(i.id)
@@ -168,39 +170,13 @@ export default function Profile() {
                       : [...current, i.id],
                   )
                 }
-                style={[
-                  styles.interest,
-                  interests.includes(i.id) && {
-                    borderColor: c.primary,
-                    backgroundColor: c.sage,
-                  },
-                ]}
-              >
-                <Text
-                  style={{
-                    color: interests.includes(i.id) ? c.primary : c.muted,
-                  }}
-                >
-                  {i.name}
-                </Text>
-              </Pressable>
+              />
             ))}
           </View>
           <Button title="Save profile" onPress={save} busy={busy} />
           <Button title="Cancel" secondary onPress={() => setEditing(false)} />
         </Card>
       )}
-      <View style={styles.prompt}>
-        <Ionicons name="sparkles" size={25} color={c.primary} />
-        <View style={{ flex: 1, gap: 5 }}>
-          <Text style={styles.promptTitle}>
-            Make your profile feel like you
-          </Text>
-          <Text style={styles.promptCopy}>
-            Add your interests, photos, and what you’re looking for.
-          </Text>
-        </View>
-      </View>
       <View style={styles.menu}>
         <MenuRow
           icon="options-outline"
@@ -274,8 +250,8 @@ export default function Profile() {
 const styles = StyleSheet.create({
   hero: { alignItems: "center", paddingTop: 12, gap: 13 },
   ring: {
-    borderWidth: 4,
-    borderColor: c.primary,
+    borderWidth: 1,
+    borderColor: c.line,
     borderRadius: 78,
     padding: 5,
   },
@@ -292,7 +268,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  name: { fontSize: 28, fontWeight: "700", color: c.ink, textAlign: "center" },
+  name: { fontSize: 24, fontWeight: "400", color: c.ink, textAlign: "center" },
   email: { fontSize: 13, color: c.muted },
   actions: {
     flexDirection: "row",
@@ -312,11 +288,10 @@ const styles = StyleSheet.create({
   },
   actionLabel: {
     color: c.muted,
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 0.6,
+    fontSize: 12,
+    fontWeight: "500",
   },
-  section: { fontSize: 17, color: c.ink, fontWeight: "700" },
+  section: { fontSize: 16, color: c.ink, fontWeight: "500" },
   interest: {
     borderWidth: 1,
     borderColor: c.line,
@@ -327,7 +302,8 @@ const styles = StyleSheet.create({
   menu: {
     borderWidth: 1,
     borderColor: c.line,
-    borderRadius: 16,
+    borderRadius: 12,
+    backgroundColor: c.card,
     overflow: "hidden",
   },
   prompt: {

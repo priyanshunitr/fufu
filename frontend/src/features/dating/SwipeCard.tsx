@@ -42,14 +42,14 @@ export function RoundAction({
       style={({ pressed }) => [
         styles.action,
         {
-          width: small ? 46 : 64,
-          height: small ? 46 : 64,
+          width: small ? 48 : 56,
+          height: small ? 48 : 56,
           opacity: disabled ? 0.35 : pressed ? 0.6 : 1,
-          borderColor: color + "35",
+          borderColor: c.line,
         },
       ]}
     >
-      <Ionicons name={icon} size={small ? 24 : 38} color={color} />
+      <Ionicons name={icon} size={small ? 24 : 28} color={color} />
     </Pressable>
   );
 }
@@ -258,7 +258,7 @@ export function SwipeCard({
           icon="refresh"
           label="Reconsider passed profiles"
           small
-          color={c.gold}
+          color={c.muted}
           disabled={busy}
           onPress={onReconsider}
         />
@@ -273,14 +273,14 @@ export function SwipeCard({
           icon="information"
           label="View full profile"
           small
-          color={c.blue}
+          color={c.muted}
           disabled={busy}
           onPress={open}
         />
         <RoundAction
           icon="heart"
           label={"Like " + p.display_name}
-          color={c.like}
+          color={c.primary}
           disabled={busy}
           onPress={() => void decide("like")}
         />
@@ -288,7 +288,7 @@ export function SwipeCard({
           icon="shield-checkmark-outline"
           label="Report or block"
           small
-          color={c.purple}
+          color={c.muted}
           disabled={busy}
           onPress={() =>
             router.push({ pathname: "/report", params: { user_id: p.id } })
@@ -301,8 +301,8 @@ export function SwipeCard({
 const styles = StyleSheet.create({
   deck: {
     flex: 1,
-    marginHorizontal: 10,
-    marginTop: 6,
+    marginHorizontal: 16,
+    marginTop: 8,
     marginBottom: 4,
     minHeight: 290,
   },
@@ -312,12 +312,12 @@ const styles = StyleSheet.create({
     bottom: -5,
     left: 8,
     right: 8,
-    borderRadius: 14,
+    borderRadius: 16,
     backgroundColor: "#E7E8EC",
   },
   card: {
     flex: 1,
-    borderRadius: 13,
+    borderRadius: 16,
     overflow: "hidden",
     backgroundColor: "#40434B",
   },
@@ -350,10 +350,10 @@ const styles = StyleSheet.create({
   name: {
     flex: 1,
     color: "white",
-    fontSize: 32,
+    fontSize: 28,
     lineHeight: 36,
-    fontWeight: "800",
-    letterSpacing: -0.7,
+    fontWeight: "500",
+    letterSpacing: 0,
   },
   intent: { fontSize: 15, color: "white", fontWeight: "600" },
   bio: { fontSize: 15, lineHeight: 21, color: "#F6F6F6" },
@@ -381,19 +381,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-evenly",
-    paddingVertical: 17,
+    paddingVertical: 16,
     paddingHorizontal: 7,
   },
   action: {
     borderRadius: 40,
-    backgroundColor: "white",
+    backgroundColor: c.card,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    elevation: 3,
+    elevation: 0,
     shadowColor: "#27303F",
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.09,
+    shadowOpacity: 0,
     shadowRadius: 9,
   },
 });

@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Modal, StyleSheet, Text, View } from "react-native";
+import { Modal, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
@@ -59,6 +59,7 @@ export default function Discover() {
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <View style={styles.frame}>
         <AppHeader
+          title="Discover"
           right={
             <View style={{ flexDirection: "row" }}>
               <IconButton
@@ -91,31 +92,31 @@ export default function Discover() {
             onDecide={(action) => decide(person, action)}
             onReconsider={reconsider}
           />
-        ) : (
-          <View style={styles.empty}>
+        ) : !feed.error ? (
+          <ScrollView contentContainerStyle={styles.empty}>
             <View style={styles.pulse}>
-              <Ionicons name="flame" size={55} color={c.primary} />
+              <Ionicons name="people-outline" size={32} color={c.primary} />
             </View>
-            <Text style={styles.title}>Your next spark is out there</Text>
+            <Text style={styles.title}>You’re all caught up</Text>
             <Text style={styles.copy}>
-              Set up your dating profile or adjust your preferences to discover
-              more people.
+              Try a wider age range or check back later for more people. You can
+              also revisit profiles you passed.
             </Text>
-            <View style={{ width: "100%", gap: 12 }}>
+            <View style={{ width: "100%", maxWidth: 320, gap: 4 }}>
               <Button
                 title="Discovery settings"
                 onPress={() => router.push("/dating-settings")}
               />
-              <Button title="Check again" secondary onPress={refresh} />
+              <Button title="Check again" variant="text" onPress={refresh} />
               <Button
                 title="Reconsider passed profiles"
-                secondary
+                variant="text"
                 busy={busy}
                 onPress={reconsider}
               />
             </View>
-          </View>
-        )}
+          </ScrollView>
+        ) : null}
       </View>
       <Modal
         visible={!!match}
@@ -125,7 +126,7 @@ export default function Discover() {
       >
         <View style={styles.modal}>
           <View style={styles.matchCard}>
-            <Ionicons name="heart" color={c.primary} size={72} />
+            <Ionicons name="heart" color={c.primary} size={32} />
             <Text style={styles.matchTitle}>It’s a match!</Text>
             <Text style={styles.copy}>
               You and {match?.name} liked each other.
@@ -140,7 +141,7 @@ export default function Discover() {
             />
             <Button
               title="Keep swiping"
-              secondary
+              variant="text"
               onPress={() => setMatch(null)}
             />
           </View>
@@ -150,27 +151,31 @@ export default function Discover() {
   );
 }
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "white" },
+  safe: { flex: 1, backgroundColor: c.background },
   frame: { flex: 1, width: "100%", maxWidth: 520, alignSelf: "center" },
   empty: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: 32,
-    gap: 22,
+    padding: 24,
+    gap: 16,
   },
   pulse: {
-    width: 130,
-    height: 130,
-    borderRadius: 65,
+    width: 64,
+    height: 64,
+    borderRadius: 20,
     backgroundColor: c.sage,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 12,
-    borderColor: "#FFF5F8",
   },
-  title: { fontSize: 23, textAlign: "center", fontWeight: "700", color: c.ink },
-  copy: { fontSize: 15, lineHeight: 23, textAlign: "center", color: c.muted },
+  title: {
+    fontSize: 24,
+    lineHeight: 32,
+    textAlign: "center",
+    fontWeight: "400",
+    color: c.ink,
+  },
+  copy: { fontSize: 16, lineHeight: 24, textAlign: "center", color: c.muted },
   modal: {
     flex: 1,
     backgroundColor: "rgba(22,25,33,0.75)",
@@ -178,7 +183,7 @@ const styles = StyleSheet.create({
     padding: 28,
   },
   matchCard: {
-    backgroundColor: "white",
+    backgroundColor: c.surfaceContainer,
     borderRadius: 28,
     padding: 28,
     gap: 24,
@@ -187,9 +192,9 @@ const styles = StyleSheet.create({
     maxWidth: 400,
   },
   matchTitle: {
-    fontSize: 38,
-    fontWeight: "900",
+    fontSize: 28,
+    fontWeight: "400",
     color: c.primary,
-    letterSpacing: -1.5,
+    letterSpacing: 0,
   },
 });

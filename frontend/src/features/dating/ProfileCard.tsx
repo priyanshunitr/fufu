@@ -73,7 +73,7 @@ export function ProfileCard({ profile: p }: { profile: DatingProfile }) {
 }
 const styles = StyleSheet.create({
   photo: { width: "100%", aspectRatio: 0.8, borderRadius: 14 },
-  name: { color: c.ink, fontSize: 32, fontWeight: "800", letterSpacing: -0.6 },
+  name: { color: c.ink, fontSize: 28, fontWeight: "400", lineHeight: 36 },
   section: {
     borderBottomWidth: 1,
     borderBottomColor: c.line,
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
   },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: 9 },
   tag: {
-    borderRadius: 24,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: c.line,
     paddingHorizontal: 15,

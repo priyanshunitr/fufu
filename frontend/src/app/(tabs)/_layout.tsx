@@ -1,4 +1,5 @@
 import { Redirect, Tabs } from "expo-router";
+import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors as c } from "../../theme";
@@ -48,17 +49,22 @@ export default function TabLayout() {
       <Tabs
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: c.primary,
-          tabBarInactiveTintColor: "#8B9098",
+          tabBarActiveTintColor: c.ink,
+          tabBarInactiveTintColor: c.muted,
           tabBarStyle: {
-            backgroundColor: "white",
-            borderTopColor: c.line,
-            height: 60 + insets.bottom,
-            paddingTop: 7,
-            paddingBottom: Math.max(insets.bottom, 7),
+            backgroundColor: c.surfaceContainer,
+            borderTopWidth: 0,
+            height: 80 + insets.bottom,
+            paddingTop: 12,
+            paddingBottom: Math.max(insets.bottom, 12),
             elevation: 0,
           },
-          tabBarLabelStyle: { fontSize: 10, fontWeight: "600", marginTop: 2 },
+          tabBarLabelStyle: {
+            fontSize: 12,
+            lineHeight: 16,
+            fontWeight: "500",
+            marginTop: 4,
+          },
         }}
       >
         {tabs.map((t) => (
@@ -68,11 +74,24 @@ export default function TabLayout() {
             options={{
               title: t.title,
               tabBarIcon: ({ color, focused }) => (
-                <Ionicons
-                  name={focused ? t.icon : t.outline}
-                  color={typeof color === "string" ? color : c.muted}
-                  size={27}
-                />
+                <View
+                  style={{
+                    width: 64,
+                    height: 32,
+                    borderRadius: 16,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: focused
+                      ? c.secondaryContainer
+                      : "transparent",
+                  }}
+                >
+                  <Ionicons
+                    name={focused ? t.icon : t.outline}
+                    color={typeof color === "string" ? color : c.muted}
+                    size={24}
+                  />
+                </View>
               ),
             }}
           />
