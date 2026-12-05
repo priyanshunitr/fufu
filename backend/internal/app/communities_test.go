@@ -56,6 +56,11 @@ func TestCommunityMembershipRepliesBlocksAndModeration(t *testing.T) {
 	if reply != again {
 		t.Fatal("duplicate reply")
 	}
+	expect(t, request(t, a, "POST", "/api/v1/posts/"+post+"/comments", alice, map[string]string{"body": "Thread reply", "parent_id": reply, "client_id": "66666666-6666-4666-8666-666666666666"}), 201)
+	comments := items(t, a, "/posts/"+post+"/comments", bob)
+	if len(comments) != 2 || comments[0].(map[string]any)["parent_preview"] == nil {
+		t.Fatal("thread context missing")
+	}
 	if len(items(t, a, "/notifications", alice)) != 1 {
 		t.Fatal("reply notification missing or duplicate")
 	}

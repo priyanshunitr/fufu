@@ -30,6 +30,7 @@ jobs:
       - run: go test -race ./...
       - run: go vet ./...
       - run: go build ./...
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -45,4 +46,5 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm audit --audit-level=moderate
       - run: npx expo export --platform all

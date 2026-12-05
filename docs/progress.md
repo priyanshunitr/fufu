@@ -5,12 +5,12 @@ Owner update: open beyond NITR; regular email verification; local development fi
 | Phase | Status | Evidence |
 | --- | --- | --- |
 | 0 Foundation | Complete | Existing scaffold and verified database connection |
-| 1 Rules and engineering baseline | Complete | Product/access matrix; Router tabs; fresh/repeated/tampered migration tests on PostgreSQL; Go tests/vet; lint/typecheck; Android/iOS/web exports. CI workflow configured; remote run awaits push. |
+| 1 Rules and engineering baseline | Complete | Product/access matrix; Router tabs; fresh/repeated/tampered migration tests on PostgreSQL; Go tests/vet; lint/typecheck; Android/iOS/web exports. CI workflow configured; remote results are tracked in GitHub Actions. |
 | 2 Accounts and trust | Complete locally | Email OTP through Mailpit; adult onboarding; cookie/CSRF and SecureStore sessions; private validated photos; reports/blocks; TOTP-protected moderation. PostgreSQL tests cover expired/reused/locked codes, age rejection, revocation, CSRF, photo isolation, MFA replay. Browser verified email delivery, onboarding, profile saving and reload persistence; lint/typecheck and all three bundle exports pass. |
 | 3 Community feed | Complete locally | Joined feeds, posts, threaded replies, reactions, owner editing/deletion, notifications and scoped moderation; PostgreSQL authorization/pagination/idempotency tests; browser join → post → reply verified; lint/typecheck and Android/iOS/web exports pass. |
 | 4 Discovery and matching | Complete locally | Separate opt-in profile/preferences, private photo permissions, reciprocal discovery, likes/passes and unique transactional matches. PostgreSQL concurrent-like, pause, unmatch, private-field and media-access tests pass. Browser verified preference saving and incomplete-profile rejection; lint/typecheck and all-platform exports pass. |
 | 5 Messaging and lifecycle | Complete locally | Persistent chat, safe retries, read/unread state, focused polling, notification preferences, unmatch/reporting, support and deletion worker. PostgreSQL integration tests verify authorization and database/file purge. Browser send/reload verified. Go tests/vet, frontend lint/typecheck and all-platform exports pass. |
-| 6 Beta preparation | Pending | Local release tooling can be completed; providers/device QA/operators are external gates |
+| 6 Beta preparation | Local tooling complete; public beta pending | Non-root API/worker images, isolated release Compose stack, health checks, operations/audit screens, configurable text policy and tested PostgreSQL restore. Providers, final policies, physical-device QA, signing, monitoring and staffed support remain external gates; see release.md. |
 | 7 Evidence-based improvements | Awaiting beta evidence | No usage results will be fabricated |
 | 8 Selected expansion | Awaiting feature selection | Candidates remain proposals |
 

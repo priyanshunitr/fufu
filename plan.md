@@ -2,7 +2,7 @@
 
 Updated: 5 December 2026
 
-Status: Product and implementation plan; the initial technical scaffold is complete.
+Status: Local MVP phases 1–5 implemented and committed separately. Phase 6 local release tooling is prepared; public beta, evidence-based improvements and selected expansions remain gated as recorded in [phase progress](docs/progress.md).
 
 Implementation update (5 December): the owner clarified that access is **not restricted to NITR students**, and requested local development first with providers undecided. Regular email verification replaces student eligibility checks throughout this original plan. The project keeps its campus-inspired design and an 18+ age requirement. [Product rules](docs/product-rules.md) and [phase progress](docs/progress.md) track the current implementation decisions and supersede the earlier student-only assumptions below.
 

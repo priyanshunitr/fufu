@@ -1,36 +1,123 @@
-import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useState } from 'react';
-import { Platform } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
-import { api, setCredentials, setUnauthorizedHandler } from '../../lib/api';
+import {
+  createContext,
+  PropsWithChildren,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { Platform } from "react-native";
+import * as SecureStore from "expo-secure-store";
+import { api, setCredentials, setUnauthorizedHandler } from "../../lib/api";
 
-export type User = { id: string; email: string; display_name: string; bio: string; interests: string[]; birth_date: string | null; onboarded: boolean; role: 'member' | 'moderator' | 'admin'; csrf_token: string; community_moderator: boolean };
-type Auth = { user: User | null; loading: boolean; error: string; refresh: () => Promise<User>; signIn: (email: string, code: string) => Promise<User>; signOut: () => Promise<void>; clearSession: () => void };
+export type User = {
+  id: string;
+  email: string;
+  display_name: string;
+  bio: string;
+  interests: string[];
+  birth_date: string | null;
+  onboarded: boolean;
+  role: "member" | "moderator" | "admin";
+  csrf_token: string;
+  community_moderator: boolean;
+};
+type Auth = {
+  user: User | null;
+  loading: boolean;
+  error: string;
+  refresh: () => Promise<User>;
+  signIn: (email: string, code: string) => Promise<User>;
+  signOut: () => Promise<void>;
+  clearSession: () => void;
+};
 const AuthContext = createContext<Auth | null>(null);
 let nativeToken: string | null = null;
-async function storeToken(value: string | null) { nativeToken = value; if (Platform.OS !== 'web') { if (value) await SecureStore.setItemAsync('fufu-session', value); else await SecureStore.deleteItemAsync('fufu-session'); } }
+async function storeToken(value: string | null) {
+  nativeToken = value;
+  if (Platform.OS !== "web") {
+    if (value) await SecureStore.setItemAsync("fufu-session", value);
+    else await SecureStore.deleteItemAsync("fufu-session");
+  }
+}
 export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const clear = useCallback(() => { setCredentials(null, null); setUser(null); void storeToken(null).catch(() => {}); }, []);
-  const refresh = useCallback(async () => { const value = await api<User>('/me'); setCredentials(nativeToken, value.csrf_token); setUser(value); return value; }, []);
+  const [error, setError] = useState("");
+  const clear = useCallback(() => {
+    setCredentials(null, null);
+    setUser(null);
+    void storeToken(null).catch(() => {});
+  }, []);
+  const refresh = useCallback(async () => {
+    const value = await api<User>("/me");
+    setCredentials(nativeToken, value.csrf_token);
+    setUser(value);
+    return value;
+  }, []);
   useEffect(() => {
     let mounted = true;
     setUnauthorizedHandler(clear);
     void (async () => {
-      try { nativeToken = Platform.OS === 'web' ? null : await SecureStore.getItemAsync('fufu-session'); setCredentials(nativeToken, null); await refresh(); }
-      catch (err) { if (mounted && !(err instanceof Error && 'status' in err && err.status === 401)) setError('Could not reconnect. Check your connection and sign in again.'); }
-      finally { if (mounted) setLoading(false); }
+      try {
+        nativeToken =
+          Platform.OS === "web"
+            ? null
+            : await SecureStore.getItemAsync("fufu-session");
+        setCredentials(nativeToken, null);
+        await refresh();
+      } catch (err) {
+        if (
+          mounted &&
+          !(err instanceof Error && "status" in err && err.status === 401)
+        )
+          setError(
+            "Could not reconnect. Check your connection and sign in again.",
+          );
+      } finally {
+        if (mounted) setLoading(false);
+      }
     })();
-    return () => { mounted = false; setUnauthorizedHandler(undefined); };
+    return () => {
+      mounted = false;
+      setUnauthorizedHandler(undefined);
+    };
   }, [clear, refresh]);
   async function signIn(email: string, code: string) {
-    const result = await api<{ token?: string; csrf_token: string }>('/auth/verify-code', { method: 'POST', body: { email, code, client: Platform.OS === 'web' ? 'web' : 'native' } });
-    await storeToken(result.token ?? null); setCredentials(nativeToken, result.csrf_token); setError(''); return refresh();
+    const result = await api<{ token?: string; csrf_token: string }>(
+      "/auth/verify-code",
+      {
+        method: "POST",
+        body: { email, code, client: Platform.OS === "web" ? "web" : "native" },
+      },
+    );
+    await storeToken(result.token ?? null);
+    setCredentials(nativeToken, result.csrf_token);
+    setError("");
+    return refresh();
   }
-  async function signOut() { await api('/auth/logout', { method: 'POST' }); clear(); }
-  return <AuthContext.Provider value={{ user, loading, error, refresh, signIn, signOut, clearSession: clear }}>{children}</AuthContext.Provider>;
+  async function signOut() {
+    await api("/auth/logout", { method: "POST" });
+    clear();
+  }
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        error,
+        refresh,
+        signIn,
+        signOut,
+        clearSession: clear,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }
-export function useAuth() { const value = useContext(AuthContext); if (!value) throw new Error('AuthProvider is missing'); return value; }
-
-
+export function useAuth() {
+  const value = useContext(AuthContext);
+  if (!value) throw new Error("AuthProvider is missing");
+  return value;
+}

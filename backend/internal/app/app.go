@@ -18,6 +18,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -29,6 +30,7 @@ type Options struct {
 	SecureCookies bool
 	MediaDir      string
 	Mailer        Mailer
+	BlockedTerms  []string
 }
 type App struct {
 	DB      *pgxpool.Pool
@@ -93,6 +95,7 @@ func New(db *pgxpool.Pool, options Options) *App {
 	a.datingRoutes()
 	a.chatRoutes()
 	a.lifecycleRoutes()
+	a.operationsRoutes()
 	return a
 }
 func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) { a.Mux.ServeHTTP(w, r) }
@@ -112,9 +115,15 @@ func (a *App) route(pattern string, authenticated, adult bool, fn endpoint) {
 			err = fn(w, r)
 		}
 		if err != nil {
+			if errors.Is(err, context.Canceled) {
+				return
+			}
 			var f failure
+			var dbError *pgconn.PgError
 			if errors.Is(err, pgx.ErrNoRows) {
 				f = missing
+			} else if errors.As(err, &dbError) && dbError.Code == "23505" {
+				f = failure{409, "already_exists", "This item already exists."}
 			} else if !errors.As(err, &f) {
 				slog.Error("request failed", "route", pattern)
 				f = failure{500, "internal_error", "Something went wrong. Please try again."}

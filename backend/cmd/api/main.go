@@ -51,7 +51,7 @@ func run() error {
 	if err := migrations.Check(ctx, pool); err != nil {
 		return err
 	}
-	api := app.New(pool, app.Options{Secret: cfg.AuthSecret, SecureCookies: cfg.Environment == "production", MediaDir: cfg.MediaDir, Mailer: mailer.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, From: cfg.SMTPFrom, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, RequireTLS: cfg.Environment == "production"}})
+	api := app.New(pool, app.Options{Secret: cfg.AuthSecret, SecureCookies: cfg.Environment != "development", MediaDir: cfg.MediaDir, BlockedTerms: cfg.BlockedTerms, Mailer: mailer.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, From: cfg.SMTPFrom, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, RequireTLS: cfg.Environment != "development"}})
 
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,

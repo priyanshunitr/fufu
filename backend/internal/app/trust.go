@@ -127,6 +127,20 @@ func (a *App) report(w http.ResponseWriter, r *http.Request) error {
 	}
 	var id string
 	evidence := []byte(`{}`)
+	if in.UserID != "" {
+		if err := a.DB.QueryRow(r.Context(), `SELECT jsonb_build_object('display_name',display_name,'body',bio) FROM community_profiles WHERE user_id=$1`, in.UserID).Scan(&evidence); err != nil {
+			return err
+		}
+		visible, err := a.canViewPhotos(r, in.UserID)
+		if err != nil {
+			return err
+		}
+		if visible {
+			if err = a.DB.QueryRow(r.Context(), `SELECT jsonb_build_object('display_name',cp.display_name,'body',d.bio,'prompt',d.prompt,'intention',d.intention) FROM dating_profiles d JOIN community_profiles cp ON cp.user_id=d.user_id WHERE d.user_id=$1`, in.UserID).Scan(&evidence); err != nil {
+				return err
+			}
+		}
+	}
 	if in.MessageID != "" {
 		var matchID string
 		if err := a.DB.QueryRow(r.Context(), `SELECT match_id,sender_id,jsonb_build_object('body',body) FROM messages WHERE id=$1`, in.MessageID).Scan(&matchID, &in.UserID, &evidence); err != nil {

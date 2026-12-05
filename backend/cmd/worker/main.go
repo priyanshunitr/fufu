@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 )
@@ -46,6 +47,11 @@ func main() {
 		if err != nil {
 			slog.Error("Cleanup failed; pending jobs will be retried")
 		} else {
+			if e := os.MkdirAll(cfg.MediaDir, 0700); e != nil {
+				err = e
+			} else {
+				err = os.WriteFile(filepath.Join(cfg.MediaDir, ".worker-heartbeat"), []byte(time.Now().UTC().Format(time.RFC3339)), 0600)
+			}
 			slog.Info("Cleanup pass complete")
 		}
 		if *once {

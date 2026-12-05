@@ -1,33 +1,30 @@
 # fufu
 
-A campus-inspired dating and interest-community app, open beyond NIT Rourkela.
+A campus-inspired dating and interest-community app, open beyond NIT Rourkela. React Native/Expo frontend, Go API, PostgreSQL database.
 
-See [the project plan](plan.md), [current product rules](docs/product-rules.md), and [phase progress](docs/progress.md).
+**Local MVP implemented:** email verification and adult onboarding; interest communities; joined feeds, posts and threaded discussions; reactions; optional dating profiles and reciprocal discovery; mutual matches; private text chat; notifications; blocking, reporting and scoped moderation; support and account deletion.
 
-- `frontend/`: React Native with Expo and TypeScript, targeting Android, iOS, and web.
-- `backend/`: Go HTTP API using `net/http` and a `pgx` PostgreSQL connection pool.
-- `compose.yaml`: PostgreSQL 18 for local development, with persistent storage.
+See [plan.md](plan.md), [phase progress](docs/progress.md), [product rules](docs/product-rules.md), and [release gates](docs/release.md). Public beta and production providers are not activated.
 
-Implemented phases currently include email authentication, adult onboarding, community profiles, private photos, sessions, reporting/blocking, and MFA-protected moderation. Communities, dating, and messaging are tracked in the phase progress document as they are implemented.
+## Run locally
 
-## Local setup
+Requirements: Node.js 24, Go 1.26.11+, Docker Desktop with Linux containers.
 
-Prerequisites: Node.js 24 LTS, Go 1.26.5+, and Docker Desktop running with Linux containers. Dependencies are pinned in `frontend/package-lock.json` and `backend/go.sum`.
-
-### 1. Start PostgreSQL
-
-From the repository root, in PowerShell:
+From the repository root, copy the backend configuration **only on first setup**:
 
 ```powershell
 Copy-Item backend/.env.example backend/.env
+```
+
+Replace the `AUTH_SECRET` placeholder with a random secret of at least 32 characters. Keep it stable: it protects email challenges and encrypted moderator authenticator secrets. For example, generate a value locally using `[Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))`, then save it only in `backend/.env`.
+
+Start PostgreSQL and the local email inbox:
+
+```powershell
 docker compose --env-file backend/.env up -d --wait
 ```
 
-Copy the env file only on first setup; preserve your edits afterward. PostgreSQL listens on `localhost:5432`, uses the `fufu` database, and stores data in the `fufu_postgres_data` Docker volume. The example credentials are for local development only. The Go API reads `backend/.env` when started from `backend/`; existing environment variables override it. Docker Compose uses the same file through `--env-file backend/.env`.
-
-### 2. Start the API
-
-In a separate terminal, from the repository root:
+In a backend terminal:
 
 ```powershell
 cd backend
@@ -36,24 +33,14 @@ go run ./cmd/migrate
 go run ./cmd/api
 ```
 
-The API listens on port 8080 by default and exits with an error if PostgreSQL cannot be reached at startup.
-
-Before starting the account API, set a random `AUTH_SECRET` (at least 32 characters) in `backend/.env`. See [account setup](docs/accounts.md). Sign-in emails appear in the local [Mailpit inbox](http://localhost:8025); they are not sent externally.
-
-| Endpoint | Purpose |
-| --- | --- |
-| `GET /health/live` | Check that the HTTP server is alive. |
-| `GET /health/ready` | Check the database connection; returns 503 if it is unavailable. |
+In a second backend terminal, run deletion/retention cleanup:
 
 ```powershell
-Invoke-RestMethod http://localhost:8080/health/ready
+cd backend
+go run ./cmd/worker
 ```
 
-Expected response: `{"database":"connected","status":"ok"}`.
-
-### 3. Start the frontend
-
-In another terminal, from the repository root:
+In a frontend terminal:
 
 ```powershell
 cd frontend
@@ -61,57 +48,77 @@ npm ci
 npm start
 ```
 
-Press `w` for the web preview, `a` for an Android emulator, or scan the QR code using Expo Go on your phone. An iOS simulator requires macOS. Use a test email address and retrieve its code from the local Mailpit inbox to sign in.
+Press `w` for web, `a` for an Android emulator, or use a compatible Expo Go/development build on a phone. The browser preview normally uses [localhost:8081](http://localhost:8081). Sign-in codes appear in [Mailpit](http://localhost:8025), **not in an external email inbox**. Use synthetic accounts such as `demo@example.test` for local testing.
 
-By default, the app uses `http://localhost:8080` for web/iOS simulators and `http://10.0.2.2:8080` for the Android emulator. For a physical phone, create `frontend/.env` from `frontend/.env.example` and set:
+The API listens on port 8080. [Readiness](http://localhost:8080/health/ready) checks PostgreSQL; [liveness](http://localhost:8080/health/live) checks the server. Startup refuses unapplied or altered migrations.
+
+## Environment files and devices
+
+Backend/database secrets belong in `backend/.env`. Compose reads this file through `--env-file backend/.env`; the API loads it when launched from `backend/`. No root env file is required.
+
+The frontend may have a separate `frontend/.env` containing only public app configuration:
 
 ```dotenv
 EXPO_PUBLIC_API_URL=http://YOUR_COMPUTER_LAN_IP:8080
 ```
 
-Use the same Wi-Fi network for your phone and computer. Find the computer's Wi-Fi IPv4 address with `ipconfig`; allow port 8080 through the local firewall if needed. Restart Expo after editing environment variables. `EXPO_PUBLIC_` values are visible in the app bundle, so keep database credentials and other secrets in `backend/.env` only.
-
-For web development, `CORS_ALLOWED_ORIGINS` in `backend/.env` allows `http://localhost:8081` and `http://127.0.0.1:8081`. Update it if you use another browser origin or port, then restart the backend. Native apps do not use browser CORS.
+Defaults are localhost for web/iOS simulator and `10.0.2.2` for Android emulator. Physical devices need the computer's LAN address, network access to port 8080, and the same network. Restart Expo after changes. Never place secrets in `EXPO_PUBLIC_` values. Browser origins must be listed explicitly in backend `CORS_ALLOWED_ORIGINS`.
 
 ## Checks
 
+Integration tests require a disposable PostgreSQL database whose name ends in `_test`:
+
 ```powershell
+docker compose exec postgres createdb -U fufu fufu_test
 cd backend
+$env:TEST_DATABASE_URL='postgres://fufu:fufu_dev_only@localhost:5432/fufu_test?sslmode=disable'
 go test ./...
 go vet ./...
 go build ./...
 cd ../frontend
 npm run lint
 npm run typecheck
+npm audit --audit-level=moderate
 npx expo-doctor
 npx expo export --platform all
 ```
 
-Backend tests exercise readiness when the database is unavailable, liveness independent of the database, and allowed/blocked web origins. Exporting verifies JavaScript bundling; it does not replace testing on a physical phone.
+Create the test database once. Without `TEST_DATABASE_URL`, database integration tests explicitly skip. Tests create isolated schemas, cover migrations, access rules, concurrent matching and messaging, moderation and deletion, and clean up their schemas afterward. CI runs the suite with PostgreSQL and Go's race detector. Native JavaScript exports are not physical-device QA.
 
-The frontend overrides `@expo/fingerprint`'s `minimatch` dependency to 11.0.10 to address the dependency audit advisories in the generated Expo template. Remove this override when Expo's dependency range includes a patched version; verify Expo fingerprint generation when changing it.
+For a Linux race check on Windows without a C compiler, from the repository root:
 
-## Stop local services
-
-Use Ctrl+C in the API and Expo terminals, then run `docker compose --env-file backend/.env stop` from the repository root. Database data is retained. `docker compose --env-file backend/.env down` also retains the database volume; adding `--volumes` deletes it.
-
-## Layout
-
-```text
-frontend/
-  App.tsx                     App entry and safe-area provider
-  src/screens/WelcomeScreen.tsx
-  src/lib/api.ts              API URL and connection check
-backend/
-  .env                        Local backend/database configuration (gitignored)
-  .env.example                Committed configuration template
-  cmd/api/main.go             Startup and graceful shutdown
-  internal/config/           Environment configuration
-  internal/database/         PostgreSQL connection pool
-  internal/httpapi/          HTTP routes, CORS, and tests
-compose.yaml
+```powershell
+docker run --rm --network fufu_default -v "${PWD}/backend:/src" -v fufu_go_test_cache:/go/pkg/mod -w /src -e TEST_DATABASE_URL=postgres://fufu:fufu_dev_only@postgres:5432/fufu_test?sslmode=disable golang:1.26.11-bookworm go test -race ./...
 ```
 
-The API currently exposes only health checks. Add authentication and authorization before introducing private user data. Database migrations will accompany the first agreed data model. This scaffold is for local development; deployment configuration is not included.
+The frontend pins a patched `minimatch` override under `@expo/fingerprint`; revisit it when Expo's dependency range includes the fix.
 
-References: [Expo project templates](https://docs.expo.dev/more/create-expo/), [pgx connection pooling](https://pkg.go.dev/github.com/jackc/pgx/v5/pgxpool), and [the official PostgreSQL image](https://hub.docker.com/_/postgres).
+## Local release rehearsal
+
+```powershell
+docker compose --env-file backend/.env -f compose.release.yaml up -d --build --wait
+./scripts/backup-restore-check.ps1
+```
+
+The rehearsal uses separate volumes, API [localhost:8090](http://localhost:8090/health/ready), and Mailpit [localhost:8026](http://localhost:8026). Its API and worker run as a non-root user. The restore check backs up the development database and restores into a freshly created disposable database; it does not overwrite the source. Backup artifacts stay in ignored `backend/.local/backups/`. See [release operations](docs/release.md) for media backup and rollback requirements.
+
+## Documentation and layout
+
+- [Accounts and local moderator provisioning](docs/accounts.md)
+- [Community APIs and scoped moderation](docs/communities.md)
+- [Dating visibility and matching](docs/dating.md)
+- [Chat, support and deletion](docs/conversations.md)
+- [API conventions](docs/api-conventions.md)
+
+```text
+frontend/src/app/           Expo Router screens
+frontend/src/features/      Auth, communities, dating and chat
+frontend/src/lib/           API client and data hooks
+backend/cmd/                API, migrate, worker, admin and healthcheck commands
+backend/internal/app/       Authenticated application routes and integration tests
+backend/migrations/         Embedded, checksummed SQL migrations
+docs/                       Product rules, API notes and operations
+scripts/                    Local backup/restore verification
+```
+
+Use Ctrl+C for local processes. `docker compose stop` stops development services while retaining data; `docker compose -f compose.release.yaml stop` stops the rehearsal. Do not add `--volumes` unless you intend to delete the corresponding database and media data.

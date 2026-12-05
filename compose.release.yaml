@@ -1,0 +1,65 @@
+# Isolated LOCAL release rehearsal. No public ports, external mail or production data.
+name: fufu-local-release
+x-app: &app
+  image: fufu-api:local
+  build: ./backend
+  environment: &env
+    APP_ENV: development
+    DATABASE_URL: postgres://fufu:${POSTGRES_PASSWORD:-fufu_dev_only}@postgres:5432/fufu
+    AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in backend/.env}
+    MEDIA_DIR: /data/media
+    SMTP_HOST: mailpit
+    SMTP_PORT: '1025'
+    SMTP_FROM: hello@fufu.local
+    CORS_ALLOWED_ORIGINS: http://localhost:8081,http://127.0.0.1:8081
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: fufu
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fufu_dev_only}
+      POSTGRES_DB: fufu
+    volumes: [release_db:/var/lib/postgresql]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U fufu -d fufu']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports: ['127.0.0.1:8026:8025']
+  migrate:
+    <<: *app
+    command: [/app/migrate]
+    restart: 'no'
+    depends_on:
+      postgres: {condition: service_healthy}
+  api:
+    <<: *app
+    ports: ['127.0.0.1:8090:8080']
+    volumes: [release_media:/data/media]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      mailpit: {condition: service_started}
+    healthcheck:
+      test: [CMD, /app/healthcheck]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+  worker:
+    <<: *app
+    command: [/app/worker]
+    volumes: [release_media:/data/media]
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, /app/healthcheck, --worker]
+      interval: 30s
+      timeout: 4s
+      retries: 3
+volumes:
+  release_db:
+  release_media:

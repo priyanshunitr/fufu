@@ -200,6 +200,9 @@ func (a *App) updateCommunityProfile(w http.ResponseWriter, r *http.Request) err
 	if err := decode(w, r, &in); err != nil {
 		return err
 	}
+	if err := a.screenText(in.DisplayName, in.Bio); err != nil {
+		return err
+	}
 	if !bounded(in.DisplayName, 2, 50) || !bounded(in.Bio, 0, 500) || len(in.Interests) > 10 {
 		return bad("Check your name, bio, and interests.")
 	}

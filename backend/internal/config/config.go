@@ -19,6 +19,7 @@ type Config struct {
 	SMTPFrom       string
 	SMTPUsername   string
 	SMTPPassword   string
+	BlockedTerms   []string
 }
 
 func Load() (Config, error) {
@@ -33,6 +34,7 @@ func Load() (Config, error) {
 		SMTPFrom:     env("SMTP_FROM", "hello@fufu.local"),
 		SMTPUsername: os.Getenv("SMTP_USERNAME"),
 		SMTPPassword: os.Getenv("SMTP_PASSWORD"),
+		BlockedTerms: strings.Split(os.Getenv("CONTENT_BLOCKED_TERMS"), ","),
 	}
 	if cfg.Port == "" {
 		cfg.Port = "8080"
@@ -44,8 +46,25 @@ func Load() (Config, error) {
 	if cfg.DatabaseURL == "" {
 		return Config{}, fmt.Errorf("DATABASE_URL is required; copy backend/.env.example to backend/.env")
 	}
+	if cfg.Environment != "development" && cfg.Environment != "staging" && cfg.Environment != "production" {
+		return Config{}, fmt.Errorf("APP_ENV must be development, staging or production")
+	}
+	if cfg.Environment != "development" {
+		if os.Getenv("PUBLIC_RELEASE_READY") != "true" {
+			return Config{}, fmt.Errorf("complete the documented release gates before setting PUBLIC_RELEASE_READY=true")
+		}
+		if len(cfg.AuthSecret) < 32 || strings.HasPrefix(cfg.AuthSecret, "replace-") {
+			return Config{}, fmt.Errorf("configure a random AUTH_SECRET")
+		}
+		if strings.TrimSpace(os.Getenv("SUPPORT_CONTACT")) == "" {
+			return Config{}, fmt.Errorf("SUPPORT_CONTACT is required for release")
+		}
+	}
 	for _, origin := range strings.Split(os.Getenv("CORS_ALLOWED_ORIGINS"), ",") {
 		if origin = strings.TrimSpace(origin); origin != "" {
+			if origin == "*" || (cfg.Environment != "development" && !strings.HasPrefix(origin, "https://")) {
+				return Config{}, fmt.Errorf("configure explicit HTTPS web origins for release")
+			}
 			cfg.AllowedOrigins = append(cfg.AllowedOrigins, origin)
 		}
 	}

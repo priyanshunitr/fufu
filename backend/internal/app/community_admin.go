@@ -49,8 +49,19 @@ func (a *App) createCommunity(w http.ResponseWriter, r *http.Request) error {
 		return bad("Check the community name, slug, description and rules.")
 	}
 	var id string
-	err := a.DB.QueryRow(r.Context(), `INSERT INTO communities(slug,name,description,rules,icon) VALUES($1,$2,$3,$4,'people-outline') RETURNING id`, in.Slug, in.Name, in.Description, in.Rules).Scan(&id)
+	tx, err := a.DB.Begin(r.Context())
 	if err != nil {
+		return err
+	}
+	defer tx.Rollback(r.Context())
+	err = tx.QueryRow(r.Context(), `INSERT INTO communities(slug,name,description,rules,icon) VALUES($1,$2,$3,$4,'people-outline') RETURNING id`, in.Slug, in.Name, in.Description, in.Rules).Scan(&id)
+	if err != nil {
+		return err
+	}
+	if _, err = tx.Exec(r.Context(), `INSERT INTO moderation_actions(actor_id,action,note) VALUES($1,'community-created',$2)`, who(r).ID, id+": "+in.Name); err != nil {
+		return err
+	}
+	if err = tx.Commit(r.Context()); err != nil {
 		return err
 	}
 	write(w, 201, map[string]string{"id": id})

@@ -52,6 +52,9 @@ func (a *App) sendMessage(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(w, r, &in); err != nil {
 		return err
 	}
+	if err := a.screenText(in.Body); err != nil {
+		return err
+	}
 	if !contentOK(in.Body, 2000) || !validID(in.ClientID) {
 		return bad("Send a message of 1–2,000 characters and a valid request ID.")
 	}

@@ -14,7 +14,7 @@ func (a *App) comments(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return a.page(w, r, `SELECT jsonb_build_object('id',co.id,'post_id',co.post_id,'parent_id',co.parent_id,'author_id',CASE WHEN co.status='active' THEN co.author_id END,'author_name',CASE WHEN co.status='active' THEN cp.display_name ELSE 'Removed comment' END,'body',CASE WHEN co.status='active' THEN co.body ELSE '' END,'status',co.status,'created_at',co.created_at,'updated_at',co.updated_at,'is_owner',co.author_id=$1) FROM comments co LEFT JOIN community_profiles cp ON cp.user_id=co.author_id LEFT JOIN users u ON u.id=co.author_id WHERE co.post_id=$2 AND (co.author_id IS NULL OR u.status='active') AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.actor_id=$1 AND b.target_id=co.author_id) OR (b.target_id=$1 AND b.actor_id=co.author_id)) AND (co.created_at,co.id)<($3::timestamptz,$4::uuid) ORDER BY co.created_at DESC,co.id DESC LIMIT 31`, who(r).ID, r.PathValue("id"), t, id)
+	return a.page(w, r, `SELECT jsonb_build_object('id',co.id,'post_id',co.post_id,'parent_id',co.parent_id,'parent_preview',(SELECT jsonb_build_object('author_name',pp.display_name,'body',left(parent.body,120)) FROM comments parent JOIN users pu ON pu.id=parent.author_id AND pu.status='active' JOIN community_profiles pp ON pp.user_id=parent.author_id WHERE parent.id=co.parent_id AND parent.status='active' AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.actor_id=$1 AND b.target_id=parent.author_id) OR (b.target_id=$1 AND b.actor_id=parent.author_id))),'author_id',CASE WHEN co.status='active' THEN co.author_id END,'author_name',CASE WHEN co.status='active' THEN cp.display_name ELSE 'Removed comment' END,'body',CASE WHEN co.status='active' THEN co.body ELSE '' END,'status',co.status,'created_at',co.created_at,'updated_at',co.updated_at,'is_owner',co.author_id=$1) FROM comments co LEFT JOIN community_profiles cp ON cp.user_id=co.author_id LEFT JOIN users u ON u.id=co.author_id WHERE co.post_id=$2 AND (co.author_id IS NULL OR u.status='active') AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.actor_id=$1 AND b.target_id=co.author_id) OR (b.target_id=$1 AND b.actor_id=co.author_id)) AND (co.created_at,co.id)<($3::timestamptz,$4::uuid) ORDER BY co.created_at DESC,co.id DESC LIMIT 31`, who(r).ID, r.PathValue("id"), t, id)
 }
 func (a *App) ownComments(w http.ResponseWriter, r *http.Request) error {
 	t, id, err := cursor(r)
@@ -36,6 +36,9 @@ func (a *App) createComment(w http.ResponseWriter, r *http.Request) error {
 		ClientID string `json:"client_id"`
 	}
 	if err := decode(w, r, &in); err != nil {
+		return err
+	}
+	if err := a.screenText(in.Body); err != nil {
 		return err
 	}
 	if !contentOK(in.Body, 1000) || !validID(in.ClientID) || (in.ParentID != "" && !validID(in.ParentID)) {
@@ -80,6 +83,9 @@ func (a *App) editComment(w http.ResponseWriter, r *http.Request) error {
 		Body string `json:"body"`
 	}
 	if err := decode(w, r, &in); err != nil {
+		return err
+	}
+	if err := a.screenText(in.Body); err != nil {
 		return err
 	}
 	if !contentOK(in.Body, 1000) {

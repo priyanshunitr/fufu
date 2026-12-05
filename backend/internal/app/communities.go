@@ -40,7 +40,7 @@ func (a *App) communityRoutes() {
 const communityJSON = `jsonb_build_object('id',c.id,'slug',c.slug,'name',c.name,'description',c.description,'icon',c.icon,'rules',c.rules,'status',c.status,'joined',EXISTS(SELECT 1 FROM community_memberships m WHERE m.community_id=c.id AND m.user_id=$1),'member_count',(SELECT count(*) FROM community_memberships m JOIN users u ON u.id=m.user_id AND u.status='active' WHERE m.community_id=c.id))`
 
 func (a *App) communities(w http.ResponseWriter, r *http.Request) error {
-	return a.items(w, r, `SELECT `+communityJSON+` FROM communities c WHERE c.status='active' OR EXISTS(SELECT 1 FROM community_memberships m WHERE m.community_id=c.id AND m.user_id=$1) ORDER BY c.name LIMIT 100`, who(r).ID)
+	return a.items(w, r, `SELECT `+communityJSON+` FROM communities c WHERE c.status='active' OR $2::text='admin' OR EXISTS(SELECT 1 FROM community_memberships m WHERE m.community_id=c.id AND m.user_id=$1) ORDER BY c.name LIMIT 100`, who(r).ID, who(r).Role)
 }
 func (a *App) community(w http.ResponseWriter, r *http.Request) error {
 	if !validID(r.PathValue("id")) {
@@ -141,6 +141,9 @@ func (a *App) createPost(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(w, r, &in); err != nil {
 		return err
 	}
+	if err := a.screenText(in.Title, in.Body); err != nil {
+		return err
+	}
 	if !bounded(in.Title, 0, 120) || !contentOK(in.Body, 4000) || !validID(in.ClientID) {
 		return bad("Add a post of 1–4,000 characters and a valid request ID.")
 	}
@@ -161,6 +164,9 @@ func (a *App) editPost(w http.ResponseWriter, r *http.Request) error {
 		Body  string `json:"body"`
 	}
 	if err := decode(w, r, &in); err != nil {
+		return err
+	}
+	if err := a.screenText(in.Title, in.Body); err != nil {
 		return err
 	}
 	if !bounded(in.Title, 0, 120) || !contentOK(in.Body, 4000) {

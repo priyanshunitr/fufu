@@ -1,0 +1,10 @@
+* text=auto
+# Migration checksums must survive Windows/Linux checkouts unchanged.
+backend/migrations/*.sql text eol=lf
+*.go text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf

@@ -61,6 +61,9 @@ func (a *App) saveDating(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(w, r, &in); err != nil {
 		return err
 	}
+	if err := a.screenText(in.Bio, in.Prompt); err != nil {
+		return err
+	}
 	if !genderOK(in.Gender) || len(in.InterestedIn) < 1 || len(in.InterestedIn) > 3 || in.MinAge < 18 || in.MaxAge > 120 || in.MinAge > in.MaxAge || !bounded(in.Bio, 0, 500) || !bounded(in.Prompt, 0, 300) || (in.Intention != "relationship" && in.Intention != "casual" && in.Intention != "figuring_it_out") {
 		return bad("Check your profile and preferences. Age limits must be 18–120.")
 	}
