@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"fufu/backend/internal/media"
 	"io"
 	"log/slog"
 	"net"
@@ -30,6 +31,7 @@ type Options struct {
 	Secret        string
 	SecureCookies bool
 	MediaDir      string
+	MediaStore    media.Store
 	Mailer        Mailer
 	BlockedTerms  []string
 }
@@ -90,6 +92,9 @@ func decode(w http.ResponseWriter, r *http.Request, dst any) error {
 	return nil
 }
 func New(db *pgxpool.Pool, options Options) *App {
+	if options.MediaStore == nil {
+		options.MediaStore = media.Local{Dir: options.MediaDir}
+	}
 	a := &App{DB: db, Options: options, Mux: http.NewServeMux()}
 	a.accountsRoutes()
 	a.communityRoutes()

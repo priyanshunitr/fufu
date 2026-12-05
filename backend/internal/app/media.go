@@ -2,13 +2,15 @@ package app
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"image"
 	"image/jpeg"
 	_ "image/png"
 	"io"
+	"io/fs"
 	"net/http"
-	"os"
-	"path/filepath"
+	"time"
 )
 
 func (a *App) mediaRoutes() {
@@ -63,32 +65,28 @@ func (a *App) uploadPhoto(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	key := id + ".jpg"
-	if err = os.MkdirAll(a.Options.MediaDir, 0700); err != nil {
+	var encoded bytes.Buffer
+	// Re-encoding strips source metadata rather than serving arbitrary uploads.
+	if err = jpeg.Encode(&encoded, decoded, &jpeg.Options{Quality: 85}); err != nil {
 		return err
 	}
-	path := filepath.Join(a.Options.MediaDir, key)
-	out, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
-	if err != nil {
+	if err = a.Options.MediaStore.Put(r.Context(), key, encoded.Bytes()); err != nil {
 		return err
 	}
 	committed := false
+	commitAttempted := false
 	defer func() {
-		if !committed {
-			_ = os.Remove(path)
+		if !committed && !commitAttempted {
+			cleanup, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
+			defer cancel()
+			_ = a.Options.MediaStore.Delete(cleanup, key)
 		}
 	}()
-	// Re-encoding strips source metadata rather than serving arbitrary uploads.
-	err = jpeg.Encode(out, decoded, &jpeg.Options{Quality: 85})
-	closeErr := out.Close()
-	if err != nil {
-		return err
-	}
-	if closeErr != nil {
-		return closeErr
-	}
 	if _, err = tx.Exec(r.Context(), `INSERT INTO media(id,owner_id,file_key) VALUES($1,$2,$3)`, id, who(r).ID, key); err != nil {
 		return err
 	}
+	// If commit acknowledgement is lost, retain the object for orphan reconciliation.
+	commitAttempted = true
 	if err = tx.Commit(r.Context()); err != nil {
 		return err
 	}
@@ -120,8 +118,8 @@ func (a *App) getPhoto(w http.ResponseWriter, r *http.Request) error {
 	if !allowed {
 		return missing
 	}
-	f, err := os.Open(filepath.Join(a.Options.MediaDir, key))
-	if os.IsNotExist(err) {
+	f, err := a.Options.MediaStore.Open(r.Context(), key)
+	if errors.Is(err, fs.ErrNotExist) {
 		return missing
 	}
 	if err != nil {
@@ -156,8 +154,8 @@ func (a *App) deletePhoto(w http.ResponseWriter, r *http.Request) error {
 	if err = tx.Commit(r.Context()); err != nil {
 		return err
 	}
-	// Orphan cleanup retries any failed disk removal.
-	_ = os.Remove(filepath.Join(a.Options.MediaDir, key))
+	// Access is revoked by the committed row deletion; orphan cleanup retries storage failures.
+	_ = a.Options.MediaStore.Delete(r.Context(), key)
 	w.WriteHeader(204)
 	return nil
 }

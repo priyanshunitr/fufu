@@ -6,6 +6,7 @@ import (
 	"fufu/backend/internal/app"
 	"fufu/backend/internal/config"
 	"fufu/backend/internal/database"
+	"fufu/backend/internal/media"
 	"fufu/backend/migrations"
 	"github.com/joho/godotenv"
 	"log/slog"
@@ -37,7 +38,14 @@ func main() {
 		slog.Error("Apply migrations before starting worker")
 		os.Exit(1)
 	}
-	service := app.New(db, app.Options{MediaDir: cfg.MediaDir})
+	storageCtx, cancelStorage := context.WithTimeout(ctx, 25*time.Second)
+	store, err := media.NewStore(storageCtx, media.Settings{Driver: cfg.MediaStorage, LocalDir: cfg.MediaDir, Region: cfg.AWSRegion, Bucket: cfg.S3Bucket, Prefix: cfg.S3Prefix})
+	cancelStorage()
+	if err != nil {
+		slog.Error("Media storage unavailable", "error", err)
+		os.Exit(1)
+	}
+	service := app.New(db, app.Options{MediaDir: cfg.MediaDir, MediaStore: store})
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
 	for {

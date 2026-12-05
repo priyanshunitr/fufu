@@ -2,10 +2,8 @@ package app
 
 import (
 	"context"
+	"fufu/backend/internal/media"
 	"github.com/jackc/pgx/v5"
-	"os"
-	"path/filepath"
-	"strings"
 	"time"
 )
 
@@ -25,35 +23,19 @@ func (a *App) Cleanup(ctx context.Context) error {
 			return err
 		}
 	}
-	files, err := os.ReadDir(a.Options.MediaDir)
-	if os.IsNotExist(err) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	for _, f := range files {
-		if f.IsDir() || !strings.HasSuffix(f.Name(), ".jpg") {
-			continue
-		}
-		info, e := f.Info()
-		if e != nil {
-			return e
-		}
-		if time.Since(info.ModTime()) < 24*time.Hour {
-			continue
+	return a.Options.MediaStore.List(ctx, func(object media.Object) error {
+		if time.Since(object.Modified) < 24*time.Hour {
+			return nil
 		}
 		var exists bool
-		if e = a.DB.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM media WHERE file_key=$1)`, f.Name()).Scan(&exists); e != nil {
+		if e := a.DB.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM media WHERE file_key=$1)`, object.Key).Scan(&exists); e != nil {
 			return e
 		}
 		if !exists {
-			if e = os.Remove(filepath.Join(a.Options.MediaDir, f.Name())); e != nil && !os.IsNotExist(e) {
-				return e
-			}
+			return a.Options.MediaStore.Delete(ctx, object.Key)
 		}
-	}
-	return nil
+		return nil
+	})
 }
 func (a *App) purgeOne(ctx context.Context) (bool, error) {
 	tx, err := a.DB.Begin(ctx)
@@ -88,10 +70,7 @@ func (a *App) purgeOne(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	for _, key := range keys {
-		if filepath.Base(key) != key {
-			return false, bad("Invalid stored media key.")
-		}
-		if err = os.Remove(filepath.Join(a.Options.MediaDir, key)); err != nil && !os.IsNotExist(err) {
+		if err = a.Options.MediaStore.Delete(ctx, key); err != nil {
 			return false, err
 		}
 	}

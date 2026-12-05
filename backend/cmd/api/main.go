@@ -17,6 +17,7 @@ import (
 	"fufu/backend/internal/database"
 	"fufu/backend/internal/httpapi"
 	"fufu/backend/internal/mailer"
+	"fufu/backend/internal/media"
 	"fufu/backend/migrations"
 
 	"github.com/joho/godotenv"
@@ -51,14 +52,20 @@ func run() error {
 	if err := migrations.Check(ctx, pool); err != nil {
 		return err
 	}
-	api := app.New(pool, app.Options{LocalSignIn: cfg.Environment == "development", Secret: cfg.AuthSecret, SecureCookies: cfg.Environment != "development", MediaDir: cfg.MediaDir, BlockedTerms: cfg.BlockedTerms, Mailer: mailer.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, From: cfg.SMTPFrom, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, RequireTLS: cfg.Environment != "development"}})
+	storageCtx, cancelStorage := context.WithTimeout(ctx, 25*time.Second)
+	store, err := media.NewStore(storageCtx, media.Settings{Driver: cfg.MediaStorage, LocalDir: cfg.MediaDir, Region: cfg.AWSRegion, Bucket: cfg.S3Bucket, Prefix: cfg.S3Prefix})
+	cancelStorage()
+	if err != nil {
+		return err
+	}
+	api := app.New(pool, app.Options{LocalSignIn: cfg.Environment == "development", Secret: cfg.AuthSecret, SecureCookies: cfg.Environment != "development", MediaDir: cfg.MediaDir, MediaStore: store, BlockedTerms: cfg.BlockedTerms, Mailer: mailer.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, From: cfg.SMTPFrom, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, RequireTLS: cfg.Environment != "development"}})
 
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,
 		Handler:           httpapi.NewHandler(pool, cfg.AllowedOrigins, api),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
-		WriteTimeout:      10 * time.Second,
+		WriteTimeout:      20 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
 	errCh := make(chan error, 1)
