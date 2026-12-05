@@ -8,7 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
+	"regexp"
 	"time"
 )
 
@@ -24,16 +24,16 @@ type Store interface {
 	List(context.Context, func(Object) error) error
 }
 
-type Settings struct{ Driver, LocalDir, Region, Bucket, Prefix string }
+type Settings struct{ Driver, LocalDir, CloudName, APIKey, APISecret, Prefix string }
 
 func NewStore(ctx context.Context, settings Settings) (Store, error) {
 	if settings.Driver == "local" {
 		return Local{Dir: settings.LocalDir}, nil
 	}
-	if settings.Driver != "s3" {
-		return nil, errors.New("MEDIA_STORAGE must be local or s3")
+	if settings.Driver != "cloudinary" {
+		return nil, errors.New("MEDIA_STORAGE must be local or cloudinary")
 	}
-	store, err := NewS3(ctx, settings.Region, settings.Bucket, settings.Prefix)
+	store, err := NewCloudinary(settings.CloudName, settings.APIKey, settings.APISecret, settings.Prefix)
 	if err != nil {
 		return nil, err
 	}
@@ -43,9 +43,9 @@ func NewStore(ctx context.Context, settings Settings) (Store, error) {
 	return store, nil
 }
 
-func validKey(key string) bool {
-	return len(key) > 4 && len(key) < 200 && !strings.ContainsAny(key, "/\\") && strings.HasSuffix(key, ".jpg")
-}
+var keyPattern = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,190}\.jpg$`)
+
+func validKey(key string) bool { return keyPattern.MatchString(key) }
 
 var ErrKey = errors.New("invalid media key")
 

@@ -9,6 +9,7 @@ import (
 	_ "image/png"
 	"io"
 	"io/fs"
+	"log/slog"
 	"net/http"
 	"time"
 )
@@ -129,7 +130,11 @@ func (a *App) getPhoto(w http.ResponseWriter, r *http.Request) error {
 	w.Header().Set("Content-Type", "image/jpeg")
 	w.Header().Set("Cache-Control", "private, no-store")
 	_, err = io.Copy(w, f)
-	return err
+	if err != nil {
+		// Headers/body may already be sent. Do not append a JSON error to a JPEG.
+		slog.Warn("Photo stream interrupted")
+	}
+	return nil
 }
 func (a *App) deletePhoto(w http.ResponseWriter, r *http.Request) error {
 	if !validID(r.PathValue("id")) {

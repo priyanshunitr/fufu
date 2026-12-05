@@ -68,7 +68,7 @@ Replace the email with your synthetic `@example.test` account. Reload the app to
 
 Backend/database secrets belong in `backend/.env`. Compose reads this file through `--env-file backend/.env`; the API loads it when launched from `backend/`. No root env file is required.
 
-The API and worker use `DATABASE_URL`; migrations use `DATABASE_URL_UNPOOLED`. No Neon credentials belong in the frontend. Photos remain in `backend/.local/media`; Neon stores their metadata, not the image files.
+The API and worker use `DATABASE_URL`; migrations use `DATABASE_URL_UNPOOLED`. No Neon credentials belong in the frontend. Photos use local storage or authenticated Cloudinary storage selected by `MEDIA_STORAGE`; Neon stores their metadata, not the image files. Follow [Cloudinary setup and photo migration](docs/cloudinary.md) before switching an existing installation.
 
 The frontend may have a separate `frontend/.env` containing only public app configuration:
 
@@ -122,6 +122,8 @@ The rehearsal deliberately uses its own Docker PostgreSQL database, separate vol
 - [Accounts and local moderator provisioning](docs/accounts.md)
 - [Email/password sign-in and existing-account setup](docs/authentication.md)
 - [Neon PostgreSQL setup and data migration](docs/neon.md)
+- [Cloudinary credentials, private photos and migration](docs/cloudinary.md)
+- [Hosting handoff and standalone Android build](docs/hosting-handoff.md)
 - [Community APIs and scoped moderation](docs/communities.md)
 - [Dating visibility and matching](docs/dating.md)
 - [Chat, support and deletion](docs/conversations.md)

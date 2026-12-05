@@ -82,7 +82,7 @@ export default function DeleteAccount() {
       />
       <Notice text={notice} />
       <Notice text={error || options.error} error />
-      {options.error && <Button title="Retry" secondary onPress={options.refresh} />}
+      {!!options.error && <Button title="Retry" secondary onPress={options.refresh} />}
       <Button
         title="Permanently delete my account"
         onPress={remove}

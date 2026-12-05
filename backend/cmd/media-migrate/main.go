@@ -1,4 +1,4 @@
-// Copy existing local photos to S3 without changing photo IDs or deleting source files.
+// Copy existing local photos to Cloudinary without changing photo IDs or deleting source files.
 package main
 
 import (
@@ -18,7 +18,7 @@ import (
 )
 
 func main() {
-	verifyOnly := flag.Bool("verify-only", false, "Verify existing S3 copies without uploading missing objects")
+	verifyOnly := flag.Bool("verify-only", false, "Verify existing Cloudinary copies without uploading missing objects")
 	flag.Parse()
 	if err := run(*verifyOnly); err != nil {
 		log.Fatal(err)
@@ -38,7 +38,7 @@ func run(verifyOnly bool) error {
 		return err
 	}
 	defer db.Close()
-	destination, err := media.NewS3(ctx, cfg.AWSRegion, cfg.S3Bucket, cfg.S3Prefix)
+	destination, err := media.NewCloudinary(cfg.CloudinaryCloudName, cfg.CloudinaryAPIKey, cfg.CloudinaryAPISecret, cfg.CloudinaryPrefix)
 	if err != nil {
 		return err
 	}
@@ -77,20 +77,20 @@ func run(verifyOnly bool) error {
 		remote, err := destination.Open(ctx, key)
 		if errors.Is(err, fs.ErrNotExist) && !verifyOnly {
 			if err = destination.Put(ctx, key, data); err != nil {
-				return fmt.Errorf("S3 upload failed for photo %d; check access and retry", i+1)
+				return fmt.Errorf("Cloudinary upload failed for photo %d; check access and retry", i+1)
 			}
 			remote, err = destination.Open(ctx, key)
 		}
 		if err != nil {
-			return fmt.Errorf("S3 photo %d is unavailable", i+1)
+			return fmt.Errorf("Cloudinary photo %d is unavailable", i+1)
 		}
 		copy, err := io.ReadAll(io.LimitReader(remote, int64(len(data))+1))
 		_ = remote.Close()
 		if err != nil || !bytes.Equal(data, copy) {
-			return fmt.Errorf("S3 photo %d differs from the source; nothing was overwritten", i+1)
+			return fmt.Errorf("Cloudinary photo %d differs from the source; nothing was overwritten", i+1)
 		}
 		fmt.Printf("Verified photo %d/%d\n", i+1, len(keys))
 	}
-	fmt.Printf("Verified %d S3 photos. Local originals and database IDs were preserved.\n", len(keys))
+	fmt.Printf("Verified %d Cloudinary photos. Local originals and database IDs were preserved.\n", len(keys))
 	return nil
 }

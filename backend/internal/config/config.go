@@ -18,9 +18,10 @@ type Config struct {
 	AuthSecret          string
 	MediaDir            string
 	MediaStorage        string
-	AWSRegion           string
-	S3Bucket            string
-	S3Prefix            string
+	CloudinaryCloudName string
+	CloudinaryAPIKey    string
+	CloudinaryAPISecret string
+	CloudinaryPrefix    string
 	SMTPHost            string
 	SMTPPort            string
 	SMTPFrom            string
@@ -39,9 +40,10 @@ func Load() (Config, error) {
 		AuthSecret:          os.Getenv("AUTH_SECRET"),
 		MediaDir:            env("MEDIA_DIR", ".local/media"),
 		MediaStorage:        env("MEDIA_STORAGE", "local"),
-		AWSRegion:           env("AWS_REGION", ""),
-		S3Bucket:            env("S3_BUCKET", ""),
-		S3Prefix:            env("S3_PREFIX", "fufu/photos/"),
+		CloudinaryCloudName: env("CLOUDINARY_CLOUD_NAME", ""),
+		CloudinaryAPIKey:    env("CLOUDINARY_API_KEY", ""),
+		CloudinaryAPISecret: env("CLOUDINARY_API_SECRET", ""),
+		CloudinaryPrefix:    env("CLOUDINARY_PREFIX", "fufu/photos/"),
 		SMTPHost:            env("SMTP_HOST", "127.0.0.1"),
 		SMTPPort:            env("SMTP_PORT", "1025"),
 		SMTPFrom:            env("SMTP_FROM", "hello@fufu.local"),
@@ -59,11 +61,11 @@ func Load() (Config, error) {
 	if cfg.DatabaseURL == "" {
 		return Config{}, fmt.Errorf("DATABASE_URL is required; copy backend/.env.example to backend/.env")
 	}
-	if cfg.MediaStorage != "local" && cfg.MediaStorage != "s3" {
-		return Config{}, fmt.Errorf("MEDIA_STORAGE must be local or s3")
+	if cfg.MediaStorage != "local" && cfg.MediaStorage != "cloudinary" {
+		return Config{}, fmt.Errorf("MEDIA_STORAGE must be local or cloudinary")
 	}
-	if cfg.MediaStorage == "s3" && (cfg.AWSRegion == "" || cfg.S3Bucket == "") {
-		return Config{}, fmt.Errorf("S3 storage requires AWS_REGION and S3_BUCKET")
+	if cfg.MediaStorage == "cloudinary" && (cfg.CloudinaryCloudName == "" || cfg.CloudinaryAPIKey == "" || cfg.CloudinaryAPISecret == "") {
+		return Config{}, fmt.Errorf("Cloudinary storage requires CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET")
 	}
 	if cfg.Environment != "development" && cfg.Environment != "staging" && cfg.Environment != "production" {
 		return Config{}, fmt.Errorf("APP_ENV must be development, staging or production")

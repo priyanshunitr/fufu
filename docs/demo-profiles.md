@@ -1,6 +1,6 @@
 # Local profiles for swiping and matching
 
-With the development API running, from `backend/`:
+Existing demo profiles continue working with password sign-in and Cloudinary. To create another demo set with this seed command, temporarily run the development API with `AUTH_MODE=local` and restore `AUTH_MODE=password` afterward. The command deliberately does not bypass password authentication. With that local mode running, from `backend/`:
 
 ```powershell
 go run ./cmd/seed-demo -target-email android.alex.20261205@example.test
@@ -19,7 +19,7 @@ The command creates or updates these fictional adults, joins their interest comm
 | Kabir | 26 | Sports, gaming, food | No |
 | Dev | 24 | Development, design, music | Yes |
 
-Reload the app after seeding. Swipe right on **Aanya, Ishaan, or Dev** to create a real mutual match and open chat. Swiping right on the others records a one-sided like. Swipe left to pass; the rewind button restores passed profiles. The demo accounts do not automatically reply to chat messages. For two-sided chat testing, sign into `demo.<name>@example.test` in a second app/browser and send a reply there.
+Reload the app after seeding. Swipe right on **Aanya, Ishaan, or Dev** to create a real mutual match and open chat. Swiping right on the others records a one-sided like. Swipe left to pass; the rewind button restores passed profiles. The demo accounts do not automatically reply to chat messages. For two-sided chat testing, sign into `demo.<name>@example.test` in a second app/browser and send a reply there. In password mode, first set a password for that synthetic account using the [operator command](authentication.md).
 
 Rerunning the command reuses the accounts and their existing photos. It updates their profile fields and restores discovery, but preserves existing likes, passes, blocks, matches, and messages. It never makes a decision on behalf of your target account. Already liked or matched people will therefore stay out of that account's deck; ended matches stay ended. Use a fresh onboarded test account and pass its email to the command for another complete match-testing round.
 

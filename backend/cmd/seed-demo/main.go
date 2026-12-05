@@ -158,12 +158,13 @@ func run(base, targetEmail string) error {
 	}
 	a := api{strings.TrimRight(base, "/"), &http.Client{Timeout: 30 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 	var options struct {
-		EmailCodeRequired *bool `json:"email_code_required"`
+		Mode              string `json:"mode"`
+		EmailCodeRequired *bool  `json:"email_code_required"`
 	}
 	if err := a.json("GET", "/auth/options", "", nil, &options); err != nil {
 		return err
 	}
-	if options.EmailCodeRequired == nil || *options.EmailCodeRequired {
+	if options.Mode != "local" || options.EmailCodeRequired == nil || *options.EmailCodeRequired {
 		return errors.New("seeding requires the development-only local sign-in endpoint")
 	}
 	targetToken, target, err := a.login(targetEmail)

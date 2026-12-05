@@ -39,7 +39,7 @@ func main() {
 		os.Exit(1)
 	}
 	storageCtx, cancelStorage := context.WithTimeout(ctx, 25*time.Second)
-	store, err := media.NewStore(storageCtx, media.Settings{Driver: cfg.MediaStorage, LocalDir: cfg.MediaDir, Region: cfg.AWSRegion, Bucket: cfg.S3Bucket, Prefix: cfg.S3Prefix})
+	store, err := media.NewStore(storageCtx, media.Settings{Driver: cfg.MediaStorage, LocalDir: cfg.MediaDir, CloudName: cfg.CloudinaryCloudName, APIKey: cfg.CloudinaryAPIKey, APISecret: cfg.CloudinaryAPISecret, Prefix: cfg.CloudinaryPrefix})
 	cancelStorage()
 	if err != nil {
 		slog.Error("Media storage unavailable", "error", err)
@@ -48,9 +48,16 @@ func main() {
 	service := app.New(db, app.Options{MediaDir: cfg.MediaDir, MediaStore: store})
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
+	var nextOrphanScan time.Time
 	for {
 		pass, cancel := context.WithTimeout(ctx, 25*time.Second)
-		err = service.Cleanup(pass)
+		err = service.CleanupAccounts(pass)
+		if err == nil && (*once || time.Now().After(nextOrphanScan)) {
+			err = service.CleanupOrphanMedia(pass)
+			if err == nil {
+				nextOrphanScan = time.Now().Add(time.Hour)
+			}
+		}
 		cancel()
 		if err != nil {
 			slog.Error("Cleanup failed; pending jobs will be retried")

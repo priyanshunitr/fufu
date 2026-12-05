@@ -9,6 +9,14 @@ import (
 
 // Cleanup is retryable: failed file removal rolls back the job, already removed files are safe.
 func (a *App) Cleanup(ctx context.Context) error {
+	if err := a.CleanupAccounts(ctx); err != nil {
+		return err
+	}
+	return a.CleanupOrphanMedia(ctx)
+}
+
+// CleanupAccounts runs frequently so deletion and retention do not wait for a storage scan.
+func (a *App) CleanupAccounts(ctx context.Context) error {
 	for i := 0; i < 50; i++ {
 		done, err := a.purgeOne(ctx)
 		if err != nil {
@@ -23,6 +31,11 @@ func (a *App) Cleanup(ctx context.Context) error {
 			return err
 		}
 	}
+	return nil
+}
+
+// CleanupOrphanMedia scans only the app's prefix. Remote providers have listing quotas.
+func (a *App) CleanupOrphanMedia(ctx context.Context) error {
 	return a.Options.MediaStore.List(ctx, func(object media.Object) error {
 		if time.Since(object.Modified) < 24*time.Hour {
 			return nil

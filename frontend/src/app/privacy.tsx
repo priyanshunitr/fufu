@@ -4,12 +4,12 @@ export default function Privacy() {
   return (
     <Screen
       title="Your space. Your choices."
-      subtitle="Local development privacy summary"
+      subtitle="Privacy summary"
     >
       <Card>
         <Label>What this build stores</Label>
         <Body>
-          Email and birthday for sign-in and age eligibility; community
+          Email, a securely hashed password and birthday for sign-in and age eligibility; community
           activity; optional dating preferences and photos; matches and
           messages; reports and support requests.
         </Body>
@@ -27,18 +27,19 @@ export default function Privacy() {
           and revokes sessions immediately, then the worker removes account
           records and media. Anonymous empty reply placeholders may remain.
         </Body>
-        <Label>Local retention</Label>
+        <Label>Retention</Label>
         <Body>
           Expired sessions and sign-in codes are cleaned automatically.
           Notifications and resolved support requests expire after 30 days.
           Backups are separate; a production retention policy and support
           contact must be established before release.
         </Body>
-        <Label>Development only</Label>
+        <Label>Storage and identity</Label>
         <Body>
-          Email stays in local Mailpit. No push notifications, analytics
-          provider or public hosting is configured. Email verification is not
-          identity or student-status verification.
+          App records are stored in Neon PostgreSQL and profile photos in
+          authenticated Cloudinary storage. Photo requests are checked by the
+          app before access is granted. Email/password signup does not verify
+          your email, identity or student status.
         </Body>
       </Card>
       <Button

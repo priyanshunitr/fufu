@@ -1,6 +1,6 @@
 # Local release preparation and remaining gates
 
-The owner chose local development first, with providers undecided. Phase 6 therefore prepares and checks deployment tooling locally; it does not constitute a closed beta or a public release.
+The initial phase prepared deployment tooling locally. The owner now wants a live app and Android APK, is handling hosting, and selected Neon, Cloudinary and email/password sign-in. See [hosting handoff](hosting-handoff.md). No public hosting or closed beta is claimed by the local checks.
 
 ## Rehearsal
 
@@ -8,7 +8,7 @@ The owner chose local development first, with providers undecided. Phase 6 there
 
 The multi-stage image contains static Go binaries and trusted CA certificates, runs as UID 65532, drops Linux capabilities, and excludes env files, local data and build artifacts from its build context. API readiness verifies the database. Worker health verifies a successful cleanup heartbeat within 90 seconds. Logs contain no email codes, message bodies, bearer tokens, photos or raw database errors. See [Docker multi-stage builds](https://docs.docker.com/build/building/multi-stage/).
 
-`APP_ENV=staging` or `production` requires explicit `PUBLIC_RELEASE_READY=true`, a strong secret, HTTPS web origins and a support contact. These flags are only an activation guard: they do not complete the checklist below. Secure cookies and SMTP TLS are required outside development. Put API and web on the same site for cookie sessions; configure a trusted reverse proxy and real client-IP rate limiting before release. Do not expose the database, Mailpit, or local development servers publicly.
+`APP_ENV=staging` or `production` requires explicit `PUBLIC_RELEASE_READY=true`, a strong secret, HTTPS web origins and a support contact. These flags are only an activation guard: they do not complete the checklist below. Secure cookies are required outside development; SMTP TLS is required if explicitly using email-code mode. Password sign-in requires no email-code step. Put API and web on the same site for cookie sessions; configure a trusted reverse proxy and real client-IP rate limiting before release. Do not expose the database, Mailpit, or local development servers publicly.
 
 ## Backup and recovery
 

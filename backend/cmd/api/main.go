@@ -53,7 +53,7 @@ func run() error {
 		return err
 	}
 	storageCtx, cancelStorage := context.WithTimeout(ctx, 25*time.Second)
-	store, err := media.NewStore(storageCtx, media.Settings{Driver: cfg.MediaStorage, LocalDir: cfg.MediaDir, Region: cfg.AWSRegion, Bucket: cfg.S3Bucket, Prefix: cfg.S3Prefix})
+	store, err := media.NewStore(storageCtx, media.Settings{Driver: cfg.MediaStorage, LocalDir: cfg.MediaDir, CloudName: cfg.CloudinaryCloudName, APIKey: cfg.CloudinaryAPIKey, APISecret: cfg.CloudinaryAPISecret, Prefix: cfg.CloudinaryPrefix})
 	cancelStorage()
 	if err != nil {
 		return err
