@@ -89,6 +89,7 @@ func decode(w http.ResponseWriter, r *http.Request, dst any) error {
 func New(db *pgxpool.Pool, options Options) *App {
 	a := &App{DB: db, Options: options, Mux: http.NewServeMux()}
 	a.accountsRoutes()
+	a.communityRoutes()
 	return a
 }
 func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) { a.Mux.ServeHTTP(w, r) }

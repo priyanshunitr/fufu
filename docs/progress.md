@@ -7,7 +7,7 @@ Owner update: open beyond NITR; regular email verification; local development fi
 | 0 Foundation | Complete | Existing scaffold and verified database connection |
 | 1 Rules and engineering baseline | Complete | Product/access matrix; Router tabs; fresh/repeated/tampered migration tests on PostgreSQL; Go tests/vet; lint/typecheck; Android/iOS/web exports. CI workflow configured; remote run awaits push. |
 | 2 Accounts and trust | Complete locally | Email OTP through Mailpit; adult onboarding; cookie/CSRF and SecureStore sessions; private validated photos; reports/blocks; TOTP-protected moderation. PostgreSQL tests cover expired/reused/locked codes, age rejection, revocation, CSRF, photo isolation, MFA replay. Browser verified email delivery, onboarding, profile saving and reload persistence; lint/typecheck and all three bundle exports pass. |
-| 3 Community feed | Pending | |
+| 3 Community feed | Complete locally | Joined feeds, posts, threaded replies, reactions, owner editing/deletion, notifications and scoped moderation; PostgreSQL authorization/pagination/idempotency tests; browser join → post → reply verified; lint/typecheck and Android/iOS/web exports pass. |
 | 4 Discovery and matching | Pending | |
 | 5 Messaging and lifecycle | Pending | |
 | 6 Beta preparation | Pending | Local release tooling can be completed; providers/device QA/operators are external gates |

@@ -149,7 +149,7 @@ func (a *App) verifyCode(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-const meQuery = `SELECT jsonb_build_object('id',u.id,'email',u.email,'display_name',p.display_name,'bio',p.bio,'interests',p.interests,'birth_date',u.birth_date,'onboarded',u.birth_date IS NOT NULL,'role',u.role,'csrf_token',$2::text) FROM users u JOIN community_profiles p ON p.user_id=u.id WHERE u.id=$1`
+const meQuery = `SELECT jsonb_build_object('id',u.id,'email',u.email,'display_name',p.display_name,'bio',p.bio,'interests',p.interests,'birth_date',u.birth_date,'onboarded',u.birth_date IS NOT NULL,'role',u.role,'community_moderator',EXISTS(SELECT 1 FROM community_memberships cm WHERE cm.user_id=u.id AND cm.role='moderator'),'csrf_token',$2::text) FROM users u JOIN community_profiles p ON p.user_id=u.id WHERE u.id=$1`
 
 func (a *App) me(w http.ResponseWriter, r *http.Request) error {
 	id := who(r)

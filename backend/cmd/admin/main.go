@@ -18,6 +18,7 @@ import (
 
 func main() {
 	email := flag.String("email", "", "Email of an already onboarded account")
+	community := flag.String("community", "", "Optional community slug: provision only a scoped moderator")
 	flag.Parse()
 	_ = godotenv.Load(".env")
 	cfg, err := config.Load()
@@ -62,7 +63,23 @@ func main() {
 	if err != nil || closeErr != nil {
 		log.Fatal("Could not save authenticator provisioning data")
 	}
-	if _, err = pool.Exec(ctx, `UPDATE users SET role='admin',admin_totp=$2 WHERE id=$1 AND admin_totp IS NULL`, id, encrypted); err != nil {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	role := "admin"
+	if *community != "" {
+		role = "member"
+		result, e := tx.Exec(ctx, `INSERT INTO community_memberships(community_id,user_id,role) SELECT id,$2,'moderator' FROM communities WHERE slug=$1 ON CONFLICT(community_id,user_id) DO UPDATE SET role='moderator'`, *community, id)
+		if e != nil || result.RowsAffected() != 1 {
+			log.Fatal("Community not found or assignment failed")
+		}
+	}
+	if _, err = tx.Exec(ctx, `UPDATE users SET role=$3,admin_totp=$2 WHERE id=$1 AND admin_totp IS NULL`, id, encrypted, role); err != nil {
+		log.Fatal(err)
+	}
+	if err = tx.Commit(ctx); err != nil {
 		log.Fatal(err)
 	}
 	log.Printf("Admin enabled. Import the private otpauth URI from %s into your authenticator, then remove that file. Never commit or share it.", path)
