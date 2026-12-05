@@ -1,90 +1,18 @@
-import { useState } from "react";
-import { Image } from "expo-image";
 import { Redirect, router } from "expo-router";
-import * as ImagePicker from "expo-image-picker";
-import { File } from "expo-file-system";
-import { Screen, Card, Body, Button, Notice, Loading } from "../components/ui";
-import { api, message, Page, photoSource } from "../lib/api";
-import { useResource } from "../lib/useResource";
+import { Screen, Button, Loading } from "../components/ui";
 import { useAuth } from "../features/auth/AuthProvider";
+import { PhotoEditor } from "../features/dating/PhotoEditor";
+
 export default function Photos() {
   const { user, loading } = useAuth();
-  const photos = useResource<Page<{ id: string }>>(
-    user?.onboarded ? "/me/photos" : null,
-  );
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   if (loading) return <Loading />;
   if (!user?.onboarded) return <Redirect href="/" />;
-  async function add() {
-    setError("");
-    try {
-      const selected = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ["images"],
-        allowsEditing: true,
-        quality: 0.8,
-      });
-      if (selected.canceled) return;
-      setBusy(true);
-      const asset = selected.assets[0];
-      const form = new FormData();
-      // Expo's native fetch needs a Blob-compatible file, not a URI descriptor.
-      form.append("photo", asset.file ?? new File(asset.uri));
-      await api("/me/photos", { method: "POST", body: form });
-      await photos.refresh();
-    } catch (err) {
-      setError(message(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function remove(id: string) {
-    setBusy(true);
-    setError("");
-    try {
-      await api(`/me/photos/${id}`, { method: "DELETE" });
-      await photos.refresh();
-    } catch (err) {
-      setError(message(err));
-    } finally {
-      setBusy(false);
-    }
-  }
   return (
     <Screen
       title="Edit photos"
       subtitle="Up to six photos. Only your dating profile uses these photos."
     >
-      <Notice text={error || photos.error} error />
-      {photos.loading && <Loading />}
-      {photos.data?.items.map((p) => (
-        <Card key={p.id}>
-          <Image
-            accessibilityLabel="Your private profile photo"
-            source={photoSource(p.id)}
-            style={{ width: "100%", height: 260, borderRadius: 14 }}
-            contentFit="cover"
-            cachePolicy="none"
-          />
-          <Button
-            title="Remove photo"
-            secondary
-            disabled={busy}
-            onPress={() => remove(p.id)}
-          />
-        </Card>
-      ))}
-      {!photos.loading && !photos.data?.items.length && (
-        <Card>
-          <Body>Your photo collection is empty.</Body>
-        </Card>
-      )}
-      <Button
-        title="Choose a photo"
-        onPress={add}
-        busy={busy}
-        disabled={(photos.data?.items.length ?? 0) >= 6}
-      />
+      <PhotoEditor />
       <Button
         title="Back to profile"
         secondary

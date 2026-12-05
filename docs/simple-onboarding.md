@@ -2,6 +2,8 @@
 
 Date: 5 December 2026.
 
+Historical verification: the current signup flow now includes [dating profile setup](dating-onboarding.md), and the live app uses [email/password authentication](authentication.md). The checks below describe the earlier local flow.
+
 In APP_ENV=development, POST /api/v1/auth/local-sign-in accepts an email and client type and creates a normal persisted session without sending or checking an email code. The address selects a local account; it does not establish email ownership. The endpoint is not registered in staging/production. GET /api/v1/auth/options lets the frontend choose the correct flow without assuming the environment.
 
 First-time local users enter their email, first name and birthday across two short screens. Continuing explicitly accepts the linked community rules. Birthday validation remains on the server and requires age 18+. Photos, interests and dating setup stay optional until discovery is enabled. The onboarding back button signs out so the email can be corrected.

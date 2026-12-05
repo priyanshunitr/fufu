@@ -20,7 +20,7 @@ export default function Onboarding() {
   const [error, setError] = useState("");
   if (loading) return <Loading />;
   if (!user) return <Redirect href="/sign-in" />;
-  if (user.onboarded) return <Redirect href="/(tabs)/discover" />;
+  if (user.onboarded) return <Redirect href="/onboarding-dating" />;
   async function changeEmail() {
     if (busy) return;
     setBusy(true);
@@ -46,7 +46,7 @@ export default function Onboarding() {
         },
       });
       await refresh();
-      router.replace("/(tabs)/discover");
+      router.replace("/onboarding-dating");
     } catch (err) {
       setError(message(err));
     } finally {
@@ -68,10 +68,10 @@ export default function Onboarding() {
             letterSpacing: -1,
           }}
         >
-          Just two things.
+          First, the basics.
         </Text>
         <Text style={{ fontSize: 16, lineHeight: 24, color: c.muted }}>
-          Tell us what to call you and when you were born.
+          Step 1 of 2. Tell us what to call you and when you were born.
         </Text>
         <Field
           label="First name"
@@ -110,13 +110,13 @@ export default function Onboarding() {
         </Text>
         <Notice text={error} error />
         <Button
-          title="Let's go"
+          title="Continue"
           busy={busy}
           disabled={name.trim().length < 2 || birthday.length !== 10}
           onPress={save}
         />
         <Text style={{ color: c.muted, fontSize: 13, textAlign: "center" }}>
-          Photos, interests, and dating preferences can come later.
+          Next: add a photo, a short bio, and who you would like to meet.
         </Text>
       </View>
     </Screen>

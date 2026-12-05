@@ -46,5 +46,6 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm test
       - run: npm audit --audit-level=moderate
       - run: npx expo export --platform all
