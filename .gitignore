@@ -11,5 +11,6 @@ coverage/
 *.log
 *.exe
 backend/bin/
+backend/.local/
 .DS_Store
 Thumbs.db

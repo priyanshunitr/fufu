@@ -8,7 +8,7 @@ See [the project plan](plan.md), [current product rules](docs/product-rules.md),
 - `backend/`: Go HTTP API using `net/http` and a `pgx` PostgreSQL connection pool.
 - `compose.yaml`: PostgreSQL 18 for local development, with persistent storage.
 
-This scaffold includes a welcome screen and an end-to-end connection check. Authentication, profiles, matching, messaging, and database tables will be designed next.
+Implemented phases currently include email authentication, adult onboarding, community profiles, private photos, sessions, reporting/blocking, and MFA-protected moderation. Communities, dating, and messaging are tracked in the phase progress document as they are implemented.
 
 ## Local setup
 
@@ -38,6 +38,8 @@ go run ./cmd/api
 
 The API listens on port 8080 by default and exits with an error if PostgreSQL cannot be reached at startup.
 
+Before starting the account API, set a random `AUTH_SECRET` (at least 32 characters) in `backend/.env`. See [account setup](docs/accounts.md). Sign-in emails appear in the local [Mailpit inbox](http://localhost:8025); they are not sent externally.
+
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /health/live` | Check that the HTTP server is alive. |
@@ -59,7 +61,7 @@ npm ci
 npm start
 ```
 
-Press `w` for the web preview, `a` for an Android emulator, or scan the QR code using Expo Go on your phone. An iOS simulator requires macOS. The welcome screen has a **Check connection** button in development builds that checks both the API and PostgreSQL.
+Press `w` for the web preview, `a` for an Android emulator, or scan the QR code using Expo Go on your phone. An iOS simulator requires macOS. Use a test email address and retrieve its code from the local Mailpit inbox to sign in.
 
 By default, the app uses `http://localhost:8080` for web/iOS simulators and `http://10.0.2.2:8080` for the Android emulator. For a physical phone, create `frontend/.env` from `frontend/.env.example` and set:
 

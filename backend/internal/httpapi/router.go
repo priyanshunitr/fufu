@@ -11,8 +11,11 @@ type Database interface {
 	Ping(context.Context) error
 }
 
-func NewHandler(db Database, allowedOrigins []string) http.Handler {
+func NewHandler(db Database, allowedOrigins []string, api ...http.Handler) http.Handler {
 	mux := http.NewServeMux()
+	if len(api) > 0 {
+		mux.Handle("/api/v1/", api[0])
+	}
 	mux.HandleFunc("GET /health/live", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
@@ -44,8 +47,9 @@ func NewHandler(db Database, allowedOrigins []string) http.Handler {
 				return
 			}
 			w.Header().Set("Access-Control-Allow-Origin", origin)
-			w.Header().Set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
-			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+			w.Header().Set("Access-Control-Allow-Credentials", "true")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, HEAD, POST, PATCH, PUT, DELETE, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-CSRF-Token")
 		}
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)

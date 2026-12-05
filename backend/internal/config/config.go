@@ -11,12 +11,28 @@ type Config struct {
 	Port           string
 	DatabaseURL    string
 	AllowedOrigins []string
+	Environment    string
+	AuthSecret     string
+	MediaDir       string
+	SMTPHost       string
+	SMTPPort       string
+	SMTPFrom       string
+	SMTPUsername   string
+	SMTPPassword   string
 }
 
 func Load() (Config, error) {
 	cfg := Config{
-		Port:        strings.TrimSpace(os.Getenv("PORT")),
-		DatabaseURL: strings.TrimSpace(os.Getenv("DATABASE_URL")),
+		Port:         strings.TrimSpace(os.Getenv("PORT")),
+		DatabaseURL:  strings.TrimSpace(os.Getenv("DATABASE_URL")),
+		Environment:  env("APP_ENV", "development"),
+		AuthSecret:   os.Getenv("AUTH_SECRET"),
+		MediaDir:     env("MEDIA_DIR", ".local/media"),
+		SMTPHost:     env("SMTP_HOST", "127.0.0.1"),
+		SMTPPort:     env("SMTP_PORT", "1025"),
+		SMTPFrom:     env("SMTP_FROM", "hello@fufu.local"),
+		SMTPUsername: os.Getenv("SMTP_USERNAME"),
+		SMTPPassword: os.Getenv("SMTP_PASSWORD"),
 	}
 	if cfg.Port == "" {
 		cfg.Port = "8080"
@@ -34,4 +50,11 @@ func Load() (Config, error) {
 		}
 	}
 	return cfg, nil
+}
+
+func env(key, fallback string) string {
+	if value := strings.TrimSpace(os.Getenv(key)); value != "" {
+		return value
+	}
+	return fallback
 }

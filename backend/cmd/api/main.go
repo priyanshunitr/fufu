@@ -8,12 +8,16 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
+	"fufu/backend/internal/app"
 	"fufu/backend/internal/config"
 	"fufu/backend/internal/database"
 	"fufu/backend/internal/httpapi"
+	"fufu/backend/internal/mailer"
+	"fufu/backend/migrations"
 
 	"github.com/joho/godotenv"
 )
@@ -41,10 +45,17 @@ func run() error {
 		return err
 	}
 	defer pool.Close()
+	if len(cfg.AuthSecret) < 32 || strings.HasPrefix(cfg.AuthSecret, "replace-") {
+		return fmt.Errorf("set AUTH_SECRET to a random value of at least 32 characters")
+	}
+	if err := migrations.Check(ctx, pool); err != nil {
+		return err
+	}
+	api := app.New(pool, app.Options{Secret: cfg.AuthSecret, SecureCookies: cfg.Environment == "production", MediaDir: cfg.MediaDir, Mailer: mailer.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, From: cfg.SMTPFrom, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, RequireTLS: cfg.Environment == "production"}})
 
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           httpapi.NewHandler(pool, cfg.AllowedOrigins),
+		Handler:           httpapi.NewHandler(pool, cfg.AllowedOrigins, api),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
