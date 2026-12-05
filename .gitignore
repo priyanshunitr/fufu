@@ -1,0 +1,15 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Generated files
+node_modules/
+.expo/
+dist/
+coverage/
+*.log
+*.exe
+backend/bin/
+.DS_Store
+Thumbs.db
