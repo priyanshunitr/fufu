@@ -27,7 +27,7 @@ type Auth = {
   loading: boolean;
   error: string;
   refresh: () => Promise<User>;
-  signIn: (email: string, code: string) => Promise<User>;
+  signIn: (email: string, code?: string) => Promise<User>;
   signOut: () => Promise<void>;
   clearSession: () => void;
 };
@@ -83,12 +83,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setUnauthorizedHandler(undefined);
     };
   }, [clear, refresh]);
-  async function signIn(email: string, code: string) {
+  async function signIn(email: string, code?: string) {
     const result = await api<{ token?: string; csrf_token: string }>(
-      "/auth/verify-code",
+      code === undefined ? "/auth/local-sign-in" : "/auth/verify-code",
       {
         method: "POST",
-        body: { email, code, client: Platform.OS === "web" ? "web" : "native" },
+        body: {
+          email,
+          ...(code === undefined ? {} : { code }),
+          client: Platform.OS === "web" ? "web" : "native",
+        },
       },
     );
     await storeToken(result.token ?? null);

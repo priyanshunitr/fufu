@@ -2,7 +2,7 @@
 
 These implementation defaults reflect the owner's 5 December clarification: fufu is open beyond NITR, and will be built locally before providers are selected.
 
-- Adults aged 18+ can join with a valid email; no institute domain restriction. Email verification means control of an inbox, not proof of student status or identity.
+- Adults aged 18+ can join with a valid email; no institute domain restriction. Development sign-in temporarily skips email verification; the address selects a local test account and does not prove ownership. Staging/production retain email-code verification, which means control of an inbox, not proof of student status or identity.
 - Community participation is independent of dating. Dating starts disabled. Gender, preferences, birthday, and private photos never appear in community responses.
 - Community directory metadata is visible to members of the app; post content requires community membership. Authors may manage their own content after leaving.
 - Posts are plain text (4,000 characters), comments 1,000 characters, with one reply level. Each post belongs to one community. A post reaction is distinct from a dating like.

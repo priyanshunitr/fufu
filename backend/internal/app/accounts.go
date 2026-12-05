@@ -20,6 +20,13 @@ func (a *App) codeHash(email, code string) []byte {
 	return h.Sum(nil)
 }
 func (a *App) accountsRoutes() {
+	a.route("GET /api/v1/auth/options", false, false, func(w http.ResponseWriter, r *http.Request) error {
+		write(w, 200, map[string]bool{"email_code_required": !a.Options.LocalSignIn})
+		return nil
+	})
+	if a.Options.LocalSignIn {
+		a.route("POST /api/v1/auth/local-sign-in", false, false, a.localSignIn)
+	}
 	a.route("POST /api/v1/auth/request-code", false, false, a.requestCode)
 	a.route("POST /api/v1/auth/verify-code", false, false, a.verifyCode)
 	a.route("GET /api/v1/me", true, false, a.me)
@@ -114,8 +121,46 @@ func (a *App) verifyCode(w http.ResponseWriter, r *http.Request) error {
 		}
 		return invalid
 	}
+	if _, err = tx.Exec(r.Context(), `UPDATE verification_challenges SET consumed=true WHERE email=$1`, email); err != nil {
+		return err
+	}
+	return a.createSession(w, r, tx, email, in.Client)
+}
+
+// Local sign-in is registered only in development. It never sends email or
+// pretends to verify ownership, and staging/production retain the OTP flow.
+func (a *App) localSignIn(w http.ResponseWriter, r *http.Request) error {
+	if !a.Options.LocalSignIn {
+		return missing
+	}
+	if err := a.limit(r, fmt.Sprintf("local-sign-in:%x", a.codeHash("ip", remoteIP(r))), 30, 10*time.Minute); err != nil {
+		return err
+	}
+	var in struct {
+		Email  string `json:"email"`
+		Client string `json:"client"`
+	}
+	if err := decode(w, r, &in); err != nil {
+		return err
+	}
+	email, err := emailAddress(in.Email)
+	if err != nil {
+		return err
+	}
+	if in.Client != "web" && in.Client != "native" {
+		return bad("Choose a supported client.")
+	}
+	tx, err := a.DB.Begin(r.Context())
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(r.Context())
+	return a.createSession(w, r, tx, email, in.Client)
+}
+
+func (a *App) createSession(w http.ResponseWriter, r *http.Request, tx pgx.Tx, email, client string) error {
 	var userID, status string
-	err = tx.QueryRow(r.Context(), `INSERT INTO users(email) VALUES($1) ON CONFLICT(email) DO UPDATE SET email=excluded.email RETURNING id,status`, email).Scan(&userID, &status)
+	err := tx.QueryRow(r.Context(), `INSERT INTO users(email) VALUES($1) ON CONFLICT(email) DO UPDATE SET email=excluded.email RETURNING id,status`, email).Scan(&userID, &status)
 	if err != nil {
 		return err
 	}
@@ -133,14 +178,11 @@ func (a *App) verifyCode(w http.ResponseWriter, r *http.Request) error {
 	if _, err = tx.Exec(r.Context(), `INSERT INTO sessions(token_hash,user_id,csrf_token,label,expires_at) VALUES($1,$2,$3,$4,now()+INTERVAL '7 days')`, digest(raw), userID, csrf, label); err != nil {
 		return err
 	}
-	if _, err = tx.Exec(r.Context(), `UPDATE verification_challenges SET consumed=true WHERE email=$1`, email); err != nil {
-		return err
-	}
 	if err = tx.Commit(r.Context()); err != nil {
 		return err
 	}
 	response := map[string]any{"csrf_token": csrf}
-	if in.Client == "web" {
+	if client == "web" {
 		http.SetCookie(w, &http.Cookie{Name: "fufu_session", Value: raw, Path: "/", HttpOnly: true, Secure: a.Options.SecureCookies, SameSite: http.SameSiteStrictMode, MaxAge: 7 * 24 * 3600})
 	} else {
 		response["token"] = raw

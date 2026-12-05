@@ -26,6 +26,7 @@ type Mailer interface {
 	SendCode(context.Context, string, string) error
 }
 type Options struct {
+	LocalSignIn   bool
 	Secret        string
 	SecureCookies bool
 	MediaDir      string

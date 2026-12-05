@@ -2,7 +2,7 @@
 
 A campus-inspired dating and interest-community app, open beyond NIT Rourkela. React Native/Expo frontend, Go API, PostgreSQL database.
 
-**Local MVP implemented:** email verification and adult onboarding; interest communities; joined feeds, posts and threaded discussions; reactions; optional dating profiles and reciprocal discovery; mutual matches; private text chat; notifications; blocking, reporting and scoped moderation; support and account deletion.
+**Local MVP implemented:** simple local email sign-in and adult onboarding (email codes remain enabled in staging/production); interest communities; joined feeds, posts and threaded discussions; reactions; optional dating profiles and reciprocal discovery; mutual matches; private text chat; notifications; blocking, reporting and scoped moderation; support and account deletion.
 
 See [plan.md](plan.md), [phase progress](docs/progress.md), [product rules](docs/product-rules.md), and [release gates](docs/release.md). Public beta and production providers are not activated.
 
@@ -48,7 +48,7 @@ npm ci
 npm start
 ```
 
-Press `w` for web, `a` for an Android emulator, or use a compatible Expo Go/development build on a phone. The browser preview normally uses [localhost:8081](http://localhost:8081). Sign-in codes appear in [Mailpit](http://localhost:8025), **not in an external email inbox**. Use synthetic accounts such as `demo@example.test` for local testing.
+Press `w` for web, `a` for an Android emulator, or use a compatible Expo Go/development build on a phone. The browser preview normally uses [localhost:8081](http://localhost:8081). With `APP_ENV=development`, enter an email and tap **Continue**; no verification code is needed. New accounts enter a first name and birthday once. Returning emails reopen the same account. Use synthetic addresses such as `demo@example.test`. Staging/production still require email codes; local test email for those flows appears in [Mailpit](http://localhost:8025).
 
 The API listens on port 8080. [Readiness](http://localhost:8080/health/ready) checks PostgreSQL; [liveness](http://localhost:8080/health/live) checks the server. Startup refuses unapplied or altered migrations.
 

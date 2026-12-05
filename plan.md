@@ -6,6 +6,8 @@ Status: Local MVP phases 1–5 implemented and committed separately. Phase 6 loc
 
 Implementation update (5 December): the owner clarified that access is **not restricted to NITR students**, and requested local development first with providers undecided. Regular email verification replaces student eligibility checks throughout this original plan. The project keeps its campus-inspired design and an 18+ age requirement. [Product rules](docs/product-rules.md) and [phase progress](docs/progress.md) track the current implementation decisions and supersede the earlier student-only assumptions below.
 
+Latest owner update (5 December): use a Tinder-style mobile interface for now. Local development sign-in skips email codes; first-time onboarding asks only for name and birthday. Returning accounts keep their existing data. Staging/production verification remains enabled. Communities now live under Explore; Discover is the first tab.
+
 ## 1. Product direction and agreed decisions
 
 Build an independent, campus-inspired dating app open beyond NIT Rourkela, with interest-based communities where people can participate in posts and discussions.

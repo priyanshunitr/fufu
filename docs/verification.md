@@ -27,3 +27,5 @@ The Go upgrade addresses standard-library advisories, including the [Go HTTP ser
 GitHub CI is configured to run PostgreSQL integration tests with the race detector, vet/build, govulncheck, frontend lint/typecheck, npm audit and all-platform exports on pushes and pull requests. Check the repository Actions page for remote execution status.
 
 Not performed: real-provider email delivery, production deployment, signed mobile builds, physical-device QA, real beta recruitment, operator training, third-party monitoring, media-provider recovery or store submission. The browser viewport override was ineffective in the current preview provider, so no phone-width browser result is claimed. [Release gates](release.md) remain authoritative.
+
+5 December follow-up: [Tinder-style Android UI](tinder-ui.md) and [code-free local onboarding](simple-onboarding.md) passed their native checks. Go/PostgreSQL tests, vet, frontend lint/typecheck and all-platform exports passed. This changes local authentication only; release gates remain in effect.
