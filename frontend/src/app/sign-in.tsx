@@ -14,29 +14,34 @@ import { Ionicons } from "@expo/vector-icons";
 import { Brand, Button, Field, Notice } from "../components/ui";
 import { api, message } from "../lib/api";
 import { useResource } from "../lib/useResource";
-import { useAuth } from "../features/auth/AuthProvider";
+import { AuthOptions, useAuth } from "../features/auth/AuthProvider";
 import { colors as c } from "../theme";
 export default function SignIn() {
-  const { user, signIn, error: connectionError } = useAuth();
-  const options = useResource<{ email_code_required: boolean }>(
-    "/auth/options",
-  );
+  const { user, signIn, signInWithPassword, error: connectionError } = useAuth();
+  const options = useResource<AuthOptions>("/auth/options");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [register, setRegister] = useState(false);
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const needsCode = options.data?.email_code_required ?? true;
+  const needsPassword = options.data?.mode === "password";
   if (user)
     return (
       <Redirect href={user.onboarded ? "/(tabs)/discover" : "/onboarding"} />
     );
   async function submit() {
-    if (busy) return;
+    if (busy || !options.data) return;
     setBusy(true);
     setError("");
     try {
-      if (needsCode && !sent) {
+      if (needsPassword) {
+        await signInWithPassword(email.trim(), password, register);
+        setPassword("");
+        router.replace("/");
+      } else if (needsCode && !sent) {
         await api("/auth/request-code", {
           method: "POST",
           body: { email: email.trim() },
@@ -80,10 +85,12 @@ export default function SignIn() {
             </View>
             <View style={styles.form}>
               <Text style={styles.formTitle}>
-                {sent ? "Check your inbox" : "Let's get started"}
+                {needsPassword ? (register ? "Create your account" : "Welcome back") : sent ? "Check your inbox" : "Let's get started"}
               </Text>
               <Text style={styles.copy}>
-                {sent
+                {needsPassword
+                  ? register ? "Just an email and a password to get started." : "Sign in to find your next connection."
+                  : sent
                   ? "Enter the six-digit code we sent you."
                   : "New here or coming back? Start with your email."}
               </Text>
@@ -98,6 +105,21 @@ export default function SignIn() {
                 onChangeText={setEmail}
                 editable={!sent && !busy}
               />
+              {needsPassword && (
+                <Field
+                  key={register ? "new-password" : "current-password"}
+                  label="Password"
+                  placeholder={register ? "At least 12 characters" : "Your password"}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete={register ? "new-password" : "current-password"}
+                  value={password}
+                  onChangeText={setPassword}
+                  editable={!busy}
+                  onSubmitEditing={submit}
+                />
+              )}
               {sent && (
                 <Field
                   label="Six-digit email code"
@@ -113,11 +135,30 @@ export default function SignIn() {
                 <Button title="Reconnect" onPress={options.refresh} />
               ) : (
                 <Button
-                  title={sent ? "Verify and continue" : "Continue"}
+                  title={needsPassword ? (register ? "Create account" : "Sign in") : sent ? "Verify and continue" : "Continue"}
                   busy={busy || options.loading}
-                  disabled={!email.trim() || (sent && code.length !== 6)}
+                  disabled={!email.trim() || (needsPassword && !password) || (sent && code.length !== 6)}
                   onPress={submit}
                 />
+              )}
+              {needsPassword && (
+                <>
+                  <Button
+                    title={register ? "Already have an account? Sign in" : "New here? Create an account"}
+                    secondary
+                    disabled={busy}
+                    onPress={() => {
+                      setRegister(!register);
+                      setPassword("");
+                      setError("");
+                    }}
+                  />
+                  {!register && (
+                    <Text accessibilityRole="link" style={[styles.link, { textAlign: "center" }]} onPress={() => router.push("/support")}>
+                      Trouble signing in? Get help
+                    </Text>
+                  )}
+                </>
               )}
               {sent && (
                 <Button

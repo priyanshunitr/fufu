@@ -27,13 +27,14 @@ type Mailer interface {
 	SendCode(context.Context, string, string) error
 }
 type Options struct {
-	LocalSignIn   bool
-	Secret        string
-	SecureCookies bool
-	MediaDir      string
-	MediaStore    media.Store
-	Mailer        Mailer
-	BlockedTerms  []string
+	LocalSignIn    bool
+	PasswordSignIn bool
+	Secret         string
+	SecureCookies  bool
+	MediaDir       string
+	MediaStore     media.Store
+	Mailer         Mailer
+	BlockedTerms   []string
 }
 type App struct {
 	DB      *pgxpool.Pool

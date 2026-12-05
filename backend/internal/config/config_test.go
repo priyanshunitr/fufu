@@ -5,6 +5,7 @@ import "testing"
 func TestReleaseGuardrails(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://test:test@localhost/test")
 	t.Setenv("APP_ENV", "production")
+	t.Setenv("AUTH_MODE", "")
 	t.Setenv("PUBLIC_RELEASE_READY", "false")
 	if _, err := Load(); err == nil {
 		t.Fatal("release enabled without gates")
@@ -17,8 +18,16 @@ func TestReleaseGuardrails(t *testing.T) {
 		t.Fatal("insecure release origin")
 	}
 	t.Setenv("CORS_ALLOWED_ORIGINS", "https://example.test")
-	if _, err := Load(); err != nil {
+	if cfg, err := Load(); err != nil || cfg.AuthMode != "password" {
 		t.Fatal(err)
+	}
+	t.Setenv("AUTH_MODE", "local")
+	if _, err := Load(); err == nil {
+		t.Fatal("production allowed code-free local sign-in")
+	}
+	t.Setenv("AUTH_MODE", "invalid")
+	if _, err := Load(); err == nil {
+		t.Fatal("unknown auth mode allowed")
 	}
 }
 

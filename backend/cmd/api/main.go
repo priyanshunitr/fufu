@@ -58,7 +58,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	api := app.New(pool, app.Options{LocalSignIn: cfg.Environment == "development", Secret: cfg.AuthSecret, SecureCookies: cfg.Environment != "development", MediaDir: cfg.MediaDir, MediaStore: store, BlockedTerms: cfg.BlockedTerms, Mailer: mailer.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, From: cfg.SMTPFrom, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, RequireTLS: cfg.Environment != "development"}})
+	api := app.New(pool, app.Options{LocalSignIn: cfg.AuthMode == "local", PasswordSignIn: cfg.AuthMode == "password", Secret: cfg.AuthSecret, SecureCookies: cfg.Environment != "development", MediaDir: cfg.MediaDir, MediaStore: store, BlockedTerms: cfg.BlockedTerms, Mailer: mailer.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, From: cfg.SMTPFrom, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, RequireTLS: cfg.Environment != "development"}})
 
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,

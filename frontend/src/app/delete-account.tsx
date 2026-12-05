@@ -2,10 +2,14 @@ import { useState } from "react";
 import { router } from "expo-router";
 import { Screen, Body, Button, Field, Notice } from "../components/ui";
 import { api, message } from "../lib/api";
-import { useAuth } from "../features/auth/AuthProvider";
+import { AuthOptions, useAuth } from "../features/auth/AuthProvider";
+import { useResource } from "../lib/useResource";
 export default function DeleteAccount() {
   const { user, clearSession } = useAuth();
   const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const options = useResource<AuthOptions>("/auth/options");
+  const needsPassword = options.data?.mode === "password";
   const [confirmation, setConfirmation] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -31,7 +35,7 @@ export default function DeleteAccount() {
     setBusy(true);
     setError("");
     try {
-      await api("/me", { method: "DELETE", body: { code, confirmation } });
+      await api("/me", { method: "DELETE", body: { ...(needsPassword ? { password } : { code }), confirmation } });
       clearSession();
       router.replace("/sign-in");
     } catch (err) {
@@ -51,10 +55,12 @@ export default function DeleteAccount() {
         records. Replies may leave an empty anonymous placeholder.
       </Body>
       <Body muted>
-        Local backups are managed separately and must expire under the
-        deployment retention policy before public launch. This local build has
-        no external data processors.
+        Backups are managed separately. See the privacy notice for retention
+        and contact support if you need help with deletion.
       </Body>
+      {needsPassword ? (
+        <Field label="Current password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="current-password" editable={!busy} />
+      ) : options.data ? <>
       <Button
         title="Send deletion verification code"
         onPress={requestCode}
@@ -67,6 +73,7 @@ export default function DeleteAccount() {
         keyboardType="number-pad"
         maxLength={6}
       />
+      </> : null}
       <Field
         label="Type DELETE to confirm"
         value={confirmation}
@@ -74,12 +81,13 @@ export default function DeleteAccount() {
         autoCapitalize="characters"
       />
       <Notice text={notice} />
-      <Notice text={error} error />
+      <Notice text={error || options.error} error />
+      {options.error && <Button title="Retry" secondary onPress={options.refresh} />}
       <Button
         title="Permanently delete my account"
         onPress={remove}
         busy={busy}
-        disabled={code.length !== 6 || confirmation !== "DELETE"}
+        disabled={!options.data || (needsPassword ? !password : code.length !== 6) || confirmation !== "DELETE"}
       />
       <Button title="Keep my account" secondary onPress={() => router.back()} />
     </Screen>

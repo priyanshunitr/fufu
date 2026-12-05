@@ -2,6 +2,7 @@ package app
 
 import (
 	"crypto/hmac"
+	"fufu/backend/internal/password"
 	"github.com/jackc/pgx/v5"
 	"net/http"
 	"strings"
@@ -26,13 +27,14 @@ func (a *App) lifecycleRoutes() {
 func (a *App) deleteAccount(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		Code         string `json:"code"`
+		Password     string `json:"password"`
 		Confirmation string `json:"confirmation"`
 	}
 	if err := decode(w, r, &in); err != nil {
 		return err
 	}
-	if len(in.Code) != 6 || in.Confirmation != "DELETE" {
-		return bad("Enter your fresh email code and type DELETE to confirm.")
+	if in.Confirmation != "DELETE" {
+		return bad("Type DELETE to confirm.")
 	}
 	if err := a.limit(r, "delete:"+who(r).ID, 5, 10*time.Minute); err != nil {
 		return err
@@ -47,19 +49,36 @@ func (a *App) deleteAccount(w http.ResponseWriter, r *http.Request) error {
 	if err = tx.QueryRow(r.Context(), `SELECT email FROM users WHERE id=$1`, who(r).ID).Scan(&email); err != nil {
 		return err
 	}
-	var stored []byte
-	err = tx.QueryRow(r.Context(), `UPDATE verification_challenges SET attempts=attempts+1 WHERE email=$1 AND consumed=false AND attempts<5 AND expires_at>now() RETURNING digest`, email).Scan(&stored)
-	if err == pgx.ErrNoRows {
-		return bad("Request a fresh email code first.")
-	}
-	if err != nil {
-		return err
-	}
-	if !hmac.Equal(stored, a.codeHash(email, in.Code)) {
-		if err = tx.Commit(r.Context()); err != nil {
+	if a.Options.PasswordSignIn {
+		var hash string
+		if err = tx.QueryRow(r.Context(), `SELECT COALESCE(password_hash,'') FROM users WHERE id=$1 FOR UPDATE`, who(r).ID).Scan(&hash); err != nil {
 			return err
 		}
-		return bad("The email code is invalid.")
+		ok, err := password.Verify(r.Context(), hash, in.Password)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return bad("Current password is incorrect.")
+		}
+	} else {
+		if len(in.Code) != 6 {
+			return bad("Enter your fresh email code.")
+		}
+		var stored []byte
+		err = tx.QueryRow(r.Context(), `UPDATE verification_challenges SET attempts=attempts+1 WHERE email=$1 AND consumed=false AND attempts<5 AND expires_at>now() RETURNING digest`, email).Scan(&stored)
+		if err == pgx.ErrNoRows {
+			return bad("Request a fresh email code first.")
+		}
+		if err != nil {
+			return err
+		}
+		if !hmac.Equal(stored, a.codeHash(email, in.Code)) {
+			if err = tx.Commit(r.Context()); err != nil {
+				return err
+			}
+			return bad("The email code is invalid.")
+		}
 	}
 	if _, err = tx.Exec(r.Context(), `UPDATE users SET status='deleting' WHERE id=$1`, who(r).ID); err != nil {
 		return err
@@ -76,7 +95,7 @@ func (a *App) deleteAccount(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	http.SetCookie(w, &http.Cookie{Name: "fufu_session", Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: a.Options.SecureCookies, SameSite: http.SameSiteStrictMode})
-	write(w, 202, map[string]string{"message": "Your account is hidden and signed out. Local cleanup is queued."})
+	write(w, 202, map[string]string{"message": "Your account is hidden and signed out. Cleanup is queued."})
 	return nil
 }
 

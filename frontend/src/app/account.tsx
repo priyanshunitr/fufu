@@ -3,9 +3,10 @@ import { Redirect, router } from "expo-router";
 import { Screen, Card, Body, Button, Notice, Loading } from "../components/ui";
 import { api, message, Page } from "../lib/api";
 import { useResource } from "../lib/useResource";
-import { useAuth } from "../features/auth/AuthProvider";
+import { AuthOptions, useAuth } from "../features/auth/AuthProvider";
 export default function Account() {
   const { user, loading, signOut } = useAuth();
+  const authOptions = useResource<AuthOptions>("/auth/options");
   const sessions = useResource<
     Page<{ id: string; label: string; current: boolean }>
   >(user ? "/me/sessions" : null);
@@ -36,6 +37,9 @@ export default function Account() {
         text={error || sessions.error || blocks.error || reports.error}
         error
       />
+      {authOptions.data?.mode === "password" && (
+        <Button title="Change password" secondary onPress={() => router.push("/change-password")} />
+      )}
       <Card>
         <Body>Signed-in devices</Body>
         {sessions.data?.items.map((v) => (

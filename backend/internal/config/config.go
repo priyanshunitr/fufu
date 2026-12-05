@@ -14,6 +14,7 @@ type Config struct {
 	DatabaseURLUnpooled string
 	AllowedOrigins      []string
 	Environment         string
+	AuthMode            string
 	AuthSecret          string
 	MediaDir            string
 	MediaStorage        string
@@ -34,6 +35,7 @@ func Load() (Config, error) {
 		DatabaseURL:         strings.TrimSpace(os.Getenv("DATABASE_URL")),
 		DatabaseURLUnpooled: strings.TrimSpace(os.Getenv("DATABASE_URL_UNPOOLED")),
 		Environment:         env("APP_ENV", "development"),
+		AuthMode:            env("AUTH_MODE", ""),
 		AuthSecret:          os.Getenv("AUTH_SECRET"),
 		MediaDir:            env("MEDIA_DIR", ".local/media"),
 		MediaStorage:        env("MEDIA_STORAGE", "local"),
@@ -65,6 +67,18 @@ func Load() (Config, error) {
 	}
 	if cfg.Environment != "development" && cfg.Environment != "staging" && cfg.Environment != "production" {
 		return Config{}, fmt.Errorf("APP_ENV must be development, staging or production")
+	}
+	if cfg.AuthMode == "" {
+		cfg.AuthMode = "password"
+		if cfg.Environment == "development" {
+			cfg.AuthMode = "local"
+		}
+	}
+	if cfg.AuthMode != "local" && cfg.AuthMode != "password" && cfg.AuthMode != "email_code" {
+		return Config{}, fmt.Errorf("AUTH_MODE must be local, password or email_code")
+	}
+	if cfg.AuthMode == "local" && cfg.Environment != "development" {
+		return Config{}, fmt.Errorf("code-free local sign-in is available only in development")
 	}
 	if cfg.Environment != "development" {
 		if os.Getenv("PUBLIC_RELEASE_READY") != "true" {

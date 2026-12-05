@@ -22,12 +22,17 @@ export type User = {
   csrf_token: string;
   community_moderator: boolean;
 };
+export type AuthOptions = {
+  mode: "local" | "password" | "email_code";
+  email_code_required: boolean;
+};
 type Auth = {
   user: User | null;
   loading: boolean;
   error: string;
   refresh: () => Promise<User>;
   signIn: (email: string, code?: string) => Promise<User>;
+  signInWithPassword: (email: string, password: string, register: boolean) => Promise<User>;
   signOut: () => Promise<void>;
   clearSession: () => void;
 };
@@ -84,17 +89,19 @@ export function AuthProvider({ children }: PropsWithChildren) {
     };
   }, [clear, refresh]);
   async function signIn(email: string, code?: string) {
-    const result = await api<{ token?: string; csrf_token: string }>(
+    return startSession(
       code === undefined ? "/auth/local-sign-in" : "/auth/verify-code",
-      {
-        method: "POST",
-        body: {
-          email,
-          ...(code === undefined ? {} : { code }),
-          client: Platform.OS === "web" ? "web" : "native",
-        },
-      },
+      { email, ...(code === undefined ? {} : { code }) },
     );
+  }
+  async function signInWithPassword(email: string, password: string, register: boolean) {
+    return startSession(register ? "/auth/register" : "/auth/password-sign-in", { email, password });
+  }
+  async function startSession(path: string, body: Record<string, string>) {
+    const result = await api<{ token?: string; csrf_token: string }>(path, {
+      method: "POST",
+      body: { ...body, client: Platform.OS === "web" ? "web" : "native" },
+    });
     await storeToken(result.token ?? null);
     setCredentials(nativeToken, result.csrf_token);
     setError("");
@@ -112,6 +119,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         error,
         refresh,
         signIn,
+        signInWithPassword,
         signOut,
         clearSession: clear,
       }}

@@ -21,14 +21,27 @@ func (a *App) codeHash(email, code string) []byte {
 }
 func (a *App) accountsRoutes() {
 	a.route("GET /api/v1/auth/options", false, false, func(w http.ResponseWriter, r *http.Request) error {
-		write(w, 200, map[string]bool{"email_code_required": !a.Options.LocalSignIn})
+		mode := "email_code"
+		if a.Options.LocalSignIn {
+			mode = "local"
+		}
+		if a.Options.PasswordSignIn {
+			mode = "password"
+		}
+		write(w, 200, map[string]any{"mode": mode, "email_code_required": mode == "email_code"})
 		return nil
 	})
-	if a.Options.LocalSignIn {
+	if a.Options.LocalSignIn && !a.Options.PasswordSignIn {
 		a.route("POST /api/v1/auth/local-sign-in", false, false, a.localSignIn)
 	}
-	a.route("POST /api/v1/auth/request-code", false, false, a.requestCode)
-	a.route("POST /api/v1/auth/verify-code", false, false, a.verifyCode)
+	if a.Options.PasswordSignIn {
+		a.route("POST /api/v1/auth/register", false, false, a.registerPassword)
+		a.route("POST /api/v1/auth/password-sign-in", false, false, a.passwordSignIn)
+		a.route("PUT /api/v1/me/password", true, false, a.changePassword)
+	} else {
+		a.route("POST /api/v1/auth/request-code", false, false, a.requestCode)
+		a.route("POST /api/v1/auth/verify-code", false, false, a.verifyCode)
+	}
 	a.route("GET /api/v1/me", true, false, a.me)
 	a.route("POST /api/v1/me/onboarding", true, false, a.onboard)
 	a.route("PATCH /api/v1/me/community-profile", true, true, a.updateCommunityProfile)

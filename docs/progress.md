@@ -16,6 +16,8 @@ Owner update: open beyond NITR; regular email verification; local development fi
 
 Each phase is committed after its implementation checks pass. This file records actual completion and remaining release gates.
 
+Release follow-up: the owner now wants a live app and standalone Android APK, will handle hosting, and selected email/password sign-in and Cloudinary for images. Password mode adds registration, sign-in, password changes and password-confirmed deletion without email codes. Existing accounts cannot be claimed by email; an operator must bootstrap passwords after checking ownership. See [authentication](authentication.md). Cloudinary integration/migration and the hosted API endpoint are being prepared separately; no public deployment is claimed here.
+
 Android follow-up: a local Pixel_8a emulator smoke test exercised the main member journey and found three frontend defects (native photo upload, authenticated image display, and edit labels). Fixes and the detailed [verification record](android-qa.md) accompany this follow-up; physical-device and public-beta gates remain open.
 
 UI follow-up: the owner requested a Tinder-style interface. Discover, Explore/feed, chat and Profile were rebuilt and exercised on the Android emulator; see [UI verification](tinder-ui.md). Local onboarding now skips email codes and asks new accounts for name and birthday only; returning accounts retain data. Staging/production retain verification. See [onboarding verification](simple-onboarding.md).
