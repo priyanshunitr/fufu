@@ -16,6 +16,8 @@ Owner update: open beyond NITR; simple email/password sign-in; Neon PostgreSQL a
 
 Each phase is committed after its implementation checks pass. This file records actual completion and remaining release gates.
 
+Discovery performance follow-up (6 December 2026): the client retains a profile queue, preloads the next 10 cover photos, advances cards without waiting for save requests, and refills in the background. Delayed-response and retry tests pass; see [buffer behavior and validation](discovery-buffer.md). A rebuilt APK is needed for installed devices.
+
 Material UI follow-up (6 December 2026): shared color roles, typography and controls now drive a quieter onboarding flow and consistent main screens. Mobile-sized browser checks used isolated sample data; typecheck, lint, onboarding tests and Android export pass. See [design and verification notes](material-ui.md). A new APK is needed to deliver the changes to installed devices.
 
 Onboarding follow-up (6 December 2026): signup now collects a photo, bio and dating preferences before opening the main tabs. “Start swiping” enables discovery only after the profile is successfully saved. Existing unfinished accounts resume setup; complete paused accounts remain paused. See [dating onboarding](dating-onboarding.md). This frontend change requires a new APK; the previous release artifact is unchanged.

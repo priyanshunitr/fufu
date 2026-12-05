@@ -1,8 +1,8 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Modal, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { router, useFocusEffect } from "expo-router";
+import { router } from "expo-router";
 import {
   AppHeader,
   Button,
@@ -10,39 +10,18 @@ import {
   Notice,
   Loading,
 } from "../../components/ui";
-import { api, message, Page } from "../../lib/api";
-import { useResource } from "../../lib/useResource";
-import { DatingProfile } from "../../features/dating/types";
+import { api, message } from "../../lib/api";
+import { useDiscoveryQueue } from "../../features/dating/useDiscoveryQueue";
 import { SwipeCard } from "../../features/dating/SwipeCard";
 import { colors as c } from "../../theme";
 export default function Discover() {
-  const feed = useResource<Page<DatingProfile>>("/discovery");
+  const feed = useDiscoveryQueue();
   const refresh = feed.refresh;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [match, setMatch] = useState<{ id: string; name: string } | null>(null);
-  useFocusEffect(
-    useCallback(() => {
-      void refresh();
-    }, [refresh]),
-  );
-  async function decide(person: DatingProfile, action: "like" | "pass") {
-    setError("");
-    try {
-      const result = await api<{ match_id: string | null }>("/dating-actions", {
-        method: "POST",
-        body: { target_id: person.id, action },
-      });
-      if (result.match_id)
-        setMatch({ id: result.match_id, name: person.display_name });
-      await refresh();
-    } catch (err) {
-      setError(message(err));
-      throw err;
-    }
-  }
+  const match = feed.matches[0];
   async function reconsider() {
-    if (busy) return;
+    if (busy || feed.pending || feed.failed) return;
     setBusy(true);
     setError("");
     try {
@@ -54,7 +33,7 @@ export default function Discover() {
       setBusy(false);
     }
   }
-  const person = feed.data?.items[0];
+  const person = feed.items[0];
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <View style={styles.frame}>
@@ -75,13 +54,26 @@ export default function Discover() {
             </View>
           }
         />
-        {!!(error || feed.error) && (
+        {!!(
+          error ||
+          feed.error ||
+          (feed.failed ? "A swipe could not be saved. Retry to continue." : "")
+        ) && (
           <View style={{ padding: 16, gap: 8 }}>
-            <Notice text={error || feed.error} error />
-            <Button title="Try again" secondary onPress={refresh} />
+            <Notice
+              text={
+                error ||
+                feed.error ||
+                (feed.failed
+                  ? "A swipe could not be saved. Retry to continue."
+                  : "")
+              }
+              error
+            />
+            <Button title="Try again" secondary onPress={feed.retry} />
           </View>
         )}
-        {feed.loading ? (
+        {feed.loading || (!person && feed.pending > 0) ? (
           <View style={styles.empty}>
             <Loading />
           </View>
@@ -89,10 +81,16 @@ export default function Discover() {
           <SwipeCard
             key={person.id}
             profile={person}
-            onDecide={(action) => decide(person, action)}
+            onDecide={async (action) => {
+              if (!feed.decide(person, action)) throw new Error("Swipe paused");
+            }}
+            nextProfile={feed.items[1]}
+            imageSource={feed.photoSource}
+            disabled={feed.failed > 0 || busy}
+            reconsiderDisabled={feed.pending > 0 || feed.failed > 0}
             onReconsider={reconsider}
           />
-        ) : !feed.error ? (
+        ) : !feed.error && !feed.failed ? (
           <ScrollView contentContainerStyle={styles.empty}>
             <View style={styles.pulse}>
               <Ionicons name="people-outline" size={32} color={c.primary} />
@@ -112,6 +110,7 @@ export default function Discover() {
                 title="Reconsider passed profiles"
                 variant="text"
                 busy={busy}
+                disabled={feed.pending > 0 || feed.failed > 0}
                 onPress={reconsider}
               />
             </View>
@@ -122,7 +121,7 @@ export default function Discover() {
         visible={!!match}
         transparent
         animationType="fade"
-        onRequestClose={() => setMatch(null)}
+        onRequestClose={() => feed.dismissMatch()}
       >
         <View style={styles.modal}>
           <View style={styles.matchCard}>
@@ -135,14 +134,14 @@ export default function Discover() {
               title="Send a message"
               onPress={() => {
                 const id = match?.id;
-                setMatch(null);
+                feed.dismissMatch();
                 if (id) router.push("/chat/" + id);
               }}
             />
             <Button
               title="Keep swiping"
               variant="text"
-              onPress={() => setMatch(null)}
+              onPress={() => feed.dismissMatch()}
             />
           </View>
         </View>

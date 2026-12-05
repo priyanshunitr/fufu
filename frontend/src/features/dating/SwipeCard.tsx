@@ -57,8 +57,16 @@ export function SwipeCard({
   profile: p,
   onDecide,
   onReconsider,
+  nextProfile,
+  imageSource = photoSource,
+  disabled = false,
+  reconsiderDisabled = false,
 }: {
   profile: DatingProfile;
+  nextProfile?: DatingProfile;
+  imageSource?: typeof photoSource;
+  disabled?: boolean;
+  reconsiderDisabled?: boolean;
   onDecide: (action: "like" | "pass") => Promise<void>;
   onReconsider: () => void;
 }) {
@@ -75,7 +83,7 @@ export function SwipeCard({
       friction: 7,
     }).start();
   async function decide(action: "like" | "pass") {
-    if (locked.current) return;
+    if (locked.current || disabled) return;
     locked.current = true;
     setBusy(true);
     await new Promise<void>((resolve) =>
@@ -97,6 +105,7 @@ export function SwipeCard({
   // eslint-disable-next-line react-hooks/refs
   const responder = PanResponder.create({
     onMoveShouldSetPanResponder: (_, g) =>
+      !disabled &&
       !locked.current &&
       Math.abs(g.dx) > 10 &&
       Math.abs(g.dx) > Math.abs(g.dy) * 1.3,
@@ -112,7 +121,21 @@ export function SwipeCard({
   return (
     <View style={{ flex: 1 }}>
       <View style={styles.deck}>
-        <View style={styles.behind} />
+        <View
+          style={[styles.behind, { overflow: "hidden" }]}
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {!!nextProfile?.photos[0] && (
+            <Image
+              source={imageSource(nextProfile.photos[0])}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              cachePolicy="memory"
+            />
+          )}
+        </View>
         <Animated.View
           {...responder.panHandlers}
           style={[
@@ -131,10 +154,10 @@ export function SwipeCard({
           ]}
         >
           <Image
-            source={photoSource(p.photos[photo])}
+            source={imageSource(p.photos[photo])}
             style={StyleSheet.absoluteFill}
             contentFit="cover"
-            cachePolicy="none"
+            cachePolicy="memory"
             accessibilityLabel={p.display_name + ", photo " + (photo + 1)}
           />
           <LinearGradient
@@ -147,14 +170,14 @@ export function SwipeCard({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Previous photo"
-              disabled={busy || photo === 0}
+              disabled={disabled || busy || photo === 0}
               style={{ flex: 1 }}
               onPress={() => setPhoto((v) => Math.max(0, v - 1))}
             />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Next photo"
-              disabled={busy || photo >= p.photos.length - 1}
+              disabled={disabled || busy || photo >= p.photos.length - 1}
               style={{ flex: 1 }}
               onPress={() =>
                 setPhoto((v) => Math.min(p.photos.length - 1, v + 1))
@@ -259,14 +282,14 @@ export function SwipeCard({
           label="Reconsider passed profiles"
           small
           color={c.muted}
-          disabled={busy}
+          disabled={disabled || busy || reconsiderDisabled}
           onPress={onReconsider}
         />
         <RoundAction
           icon="close"
           label={"Pass on " + p.display_name}
           color={c.primary}
-          disabled={busy}
+          disabled={disabled || busy}
           onPress={() => void decide("pass")}
         />
         <RoundAction
@@ -274,14 +297,14 @@ export function SwipeCard({
           label="View full profile"
           small
           color={c.muted}
-          disabled={busy}
+          disabled={disabled || busy}
           onPress={open}
         />
         <RoundAction
           icon="heart"
           label={"Like " + p.display_name}
           color={c.primary}
-          disabled={busy}
+          disabled={disabled || busy}
           onPress={() => void decide("like")}
         />
         <RoundAction
@@ -289,7 +312,7 @@ export function SwipeCard({
           label="Report or block"
           small
           color={c.muted}
-          disabled={busy}
+          disabled={disabled || busy}
           onPress={() =>
             router.push({ pathname: "/report", params: { user_id: p.id } })
           }
