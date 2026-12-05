@@ -9,8 +9,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons } from "@expo/vector-icons";
 import { Brand, Button, Field, Notice } from "../components/ui";
 import { api, message } from "../lib/api";
 import { useResource } from "../lib/useResource";
@@ -58,12 +56,7 @@ export default function SignIn() {
     }
   }
   return (
-    <LinearGradient
-      colors={[c.coral, c.primary]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 0.8, y: 1 }}
-      style={{ flex: 1 }}
-    >
+    <View style={{ flex: 1, backgroundColor: c.background }}>
       <SafeAreaView style={{ flex: 1 }}>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
@@ -74,18 +67,13 @@ export default function SignIn() {
             contentContainerStyle={styles.page}
           >
             <View style={styles.hero}>
-              <Brand light />
-              <Ionicons name="flame" color="white" size={80} />
-              <Text style={styles.headline}>
-                A spark starts{"\n"}with a hello.
-              </Text>
-              <Text style={styles.tagline}>
-                Meet people. Find your kind of connection.
-              </Text>
+              <Brand />
+              <Text style={styles.headline}>{register ? "Meet someone new." : "Welcome back."}</Text>
+              <Text style={styles.tagline}>People, conversations, and things in common.</Text>
             </View>
             <View style={styles.form}>
               <Text style={styles.formTitle}>
-                {needsPassword ? (register ? "Create your account" : "Welcome back") : sent ? "Check your inbox" : "Let's get started"}
+                {needsPassword ? (register ? "Create your account" : "Sign in") : sent ? "Check your inbox" : "Let's get started"}
               </Text>
               <Text style={styles.copy}>
                 {needsPassword
@@ -145,7 +133,7 @@ export default function SignIn() {
                 <>
                   <Button
                     title={register ? "Already have an account? Sign in" : "New here? Create an account"}
-                    secondary
+                    variant="text"
                     disabled={busy}
                     onPress={() => {
                       setRegister(!register);
@@ -163,7 +151,7 @@ export default function SignIn() {
               {sent && (
                 <Button
                   title="Change email"
-                  secondary
+                  variant="text"
                   disabled={busy}
                   onPress={() => {
                     setSent(false);
@@ -202,38 +190,18 @@ export default function SignIn() {
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </LinearGradient>
+    </View>
   );
 }
 const styles = StyleSheet.create({
-  page: {
-    flexGrow: 1,
-    padding: 24,
-    justifyContent: "center",
-    maxWidth: 520,
-    width: "100%",
-    alignSelf: "center",
-    gap: 30,
-  },
-  hero: { alignItems: "center", gap: 18, paddingTop: 16 },
-  headline: {
-    fontSize: 39,
-    lineHeight: 43,
-    color: "white",
-    fontWeight: "800",
-    letterSpacing: -1.4,
-    textAlign: "center",
-  },
-  tagline: { color: "white", fontSize: 15, textAlign: "center" },
-  form: { backgroundColor: "white", borderRadius: 24, padding: 23, gap: 18 },
-  formTitle: { color: c.ink, fontSize: 24, fontWeight: "700" },
-  copy: { color: c.muted, lineHeight: 21, fontSize: 14, marginTop: -8 },
+  page: { flexGrow: 1, padding: 24, justifyContent: "center", maxWidth: 480, width: "100%", alignSelf: "center", gap: 32 },
+  hero: { alignItems: "flex-start", gap: 16, paddingTop: 24 },
+  headline: { fontSize: 32, lineHeight: 40, color: c.ink, fontWeight: "400" },
+  tagline: { color: c.muted, fontSize: 16, lineHeight: 24 },
+  form: { gap: 20 },
+  formTitle: { color: c.ink, fontSize: 22, lineHeight: 28, fontWeight: "400" },
+  copy: { color: c.muted, lineHeight: 20, fontSize: 14 },
   legal: { fontSize: 12, lineHeight: 18, color: c.muted, textAlign: "center" },
-  links: { flexDirection: "row", justifyContent: "center", gap: 18 },
-  link: {
-    fontSize: 12,
-    color: c.muted,
-    textDecorationLine: "underline",
-    paddingVertical: 5,
-  },
+  links: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 16 },
+  link: { fontSize: 14, color: c.primary, minHeight: 48, paddingVertical: 14 },
 });

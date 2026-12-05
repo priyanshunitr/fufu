@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Redirect, router } from "expo-router";
 import { View } from "react-native";
 import {
-  AppHeader, Body, Button, Label, Loading, Notice, Screen,
+  AppHeader, Button, Label, Loading, Notice, Screen, SetupProgress,
 } from "../components/ui";
 import { useAuth } from "../features/auth/AuthProvider";
 import { DatingProfileForm } from "../features/dating/DatingProfileForm";
@@ -38,10 +38,10 @@ export default function DatingOnboarding() {
 
   return (
     <Screen
-      title="Your profile"
-      subtitle="Step 2 of 2. A photo, a little about you, and who you want to meet."
-      header={<AppHeader title="Your profile" right={<View style={{ width: 44 }} />} />}
+      title="Create your profile"
+      header={<AppHeader title="Create your profile" right={<View style={{ width: 44 }} />} />}
     >
+      <SetupProgress step={2} />
       {profile.loading ? (
         <Loading />
       ) : profile.error ? (
@@ -52,7 +52,6 @@ export default function DatingOnboarding() {
       ) : (
         <>
           <Label>Your photos</Label>
-          <Body muted>One photo is enough to start. You can add up to six.</Body>
           <PhotoEditor onReadyChange={setPhotoReady} disabled={saving} />
           <DatingProfileForm
             initial={profile.data}
@@ -64,7 +63,7 @@ export default function DatingOnboarding() {
         </>
       )}
       <Notice text={error} error />
-      <Button title="Sign out" secondary disabled={saving} onPress={leave} />
+      <Button title="Sign out" variant="text" disabled={saving} onPress={leave} />
     </Screen>
   );
 }

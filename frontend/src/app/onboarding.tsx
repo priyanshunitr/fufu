@@ -3,6 +3,7 @@ import { Redirect, router } from "expo-router";
 import { Text, View } from "react-native";
 import {
   AppHeader,
+  SetupProgress,
   Screen,
   Button,
   Field,
@@ -55,23 +56,24 @@ export default function Onboarding() {
   }
   return (
     <Screen
-      title="About you"
-      header={<AppHeader title="About you" back onBack={changeEmail} />}
+      title="Create your profile"
+      header={<AppHeader title="Create your profile" back onBack={changeEmail} />}
     >
-      <View style={{ gap: 25, paddingTop: 20 }}>
+      <SetupProgress step={1} />
+      <View style={{ gap: 24, paddingTop: 8 }}>
         <Text
           style={{
-            fontSize: 34,
-            lineHeight: 39,
-            fontWeight: "800",
+            fontSize: 28,
+            lineHeight: 36,
+            fontWeight: "400",
             color: c.ink,
-            letterSpacing: -1,
+            letterSpacing: 0,
           }}
         >
-          First, the basics.
+          About you
         </Text>
         <Text style={{ fontSize: 16, lineHeight: 24, color: c.muted }}>
-          Step 1 of 2. Tell us what to call you and when you were born.
+          Tell us your name and birthday.
         </Text>
         <Field
           label="First name"

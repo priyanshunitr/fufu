@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
+import { Pressable, Text, View, StyleSheet } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { colors as c } from "../../theme";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { File } from "expo-file-system";
-import { Card, Body, Button, Notice, Loading } from "../../components/ui";
+import { Body, Button, Notice, Loading, IconButton } from "../../components/ui";
 import { api, message, Page, photoSource } from "../../lib/api";
 import { useResource } from "../../lib/useResource";
 
@@ -58,38 +61,34 @@ export function PhotoEditor({
     }
   }
   return (
-    <>
+    <View style={{ gap: 12 }}>
       <Notice text={error || photos.error} error />
       {photos.loading && <Loading />}
       {!!photos.error && <Button title="Retry loading photos" secondary onPress={photos.refresh} />}
-      {photos.data?.items.map((p) => (
-        <Card key={p.id}>
-          <Image
-            accessibilityLabel="Your private profile photo"
-            source={photoSource(p.id)}
-            style={{ width: "100%", height: 260, borderRadius: 14 }}
-            contentFit="cover"
-            cachePolicy="none"
-          />
-          <Button
-            title="Remove photo"
-            secondary
-            disabled={busy || disabled}
-            onPress={() => remove(p.id)}
-          />
-        </Card>
-      ))}
-      {!photos.loading && !photos.error && count === 0 && (
-        <Card>
-          <Body>Add at least one photo so people can see who they are meeting.</Body>
-        </Card>
-      )}
-      <Button
-        title={count ? "Add another photo" : "Choose a photo"}
-        onPress={add}
-        busy={busy}
-        disabled={disabled || photos.loading || !!photos.error || count >= 6}
-      />
-    </>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {photos.data?.items.map((photo, index) => (
+          <View key={photo.id} style={styles.tile}>
+            <Image accessibilityLabel={"Your profile photo " + (index + 1)} source={photoSource(photo.id)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="none" />
+            <View style={styles.remove}>
+              <IconButton icon="close" size={20} color="white" label={"Remove photo " + (index + 1)} disabled={busy || disabled} onPress={() => remove(photo.id)} />
+            </View>
+            {index === 0 && <Text style={styles.caption}>Main photo</Text>}
+          </View>
+        ))}
+        {count < 6 && !photos.error && !photos.loading && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Add a profile photo" accessibilityState={{ disabled: busy || disabled }} disabled={busy || disabled} onPress={add} android_ripple={{ color: c.primary + "1F" }} style={[styles.tile, styles.add]}>
+            {busy ? <Loading /> : <Ionicons name="add" size={28} color={c.primary} />}
+            <Text style={{ fontSize: 14, fontWeight: "500", color: c.primary }}>Add photo</Text>
+          </Pressable>
+        )}
+      </View>
+      <Body muted>{count}/6 photos · Add at least one to get started.</Body>
+    </View>
   );
 }
+const styles = StyleSheet.create({
+  tile: { width: "31%", aspectRatio: 0.75, borderRadius: 12, overflow: "hidden", backgroundColor: c.surfaceContainer },
+  add: { justifyContent: "center", alignItems: "center", gap: 8, borderWidth: 1, borderColor: c.outline, borderStyle: "dashed" },
+  remove: { position: "absolute", top: 0, right: 0, borderBottomLeftRadius: 24, backgroundColor: "rgba(0,0,0,0.6)" },
+  caption: { position: "absolute", bottom: 0, left: 0, right: 0, padding: 8, backgroundColor: "rgba(0,0,0,0.6)", fontSize: 12, color: "white" },
+});
