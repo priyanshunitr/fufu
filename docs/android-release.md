@@ -28,7 +28,7 @@ From the repository root, after `npm ci` in `frontend`:
 
 The toolchain uses JDK 21, Android SDK/build tools 37, target SDK 36, NDK 27.1.12297006, and Gradle 9.4.1. The first native build downloads dependencies. Native compilation is bounded to one Gradle worker and two Ninja jobs; retain the CMake object-path limit of 250 for Windows.
 
-The script uses the existing signing key, builds and verifies the APK, and writes `artifacts/android/fufu-1.0.1.apk` plus `release.json`. Package ID remains `com.priyanshunitr.fufu`; version is 1.0.1 / code 2. It includes arm64-v8a phones and x86_64 emulators. Release traffic requires HTTPS.
+The script uses the existing signing key, builds and verifies the APK, and writes `artifacts/android/fufu-1.0.2.apk` plus `release.json`. Package ID remains `com.priyanshunitr.fufu`; version is 1.0.2 / code 3. It includes arm64-v8a phones and x86_64 emulators. Release traffic requires HTTPS.
 
 ## Signing, configuration, and updates
 
@@ -41,7 +41,7 @@ Native sessions now use Android Keystore/iOS Keychain through react-native-keych
 ## Install
 
 ```powershell
-& 'D:\Android\Sdk\platform-tools\adb.exe' install -r './artifacts/android/fufu-1.0.1.apk'
+& 'D:\Android\Sdk\platform-tools\adb.exe' install -r './artifacts/android/fufu-1.0.2.apk'
 ```
 
 Sign in with an email/password account. Accounts created under code-free development login need operator-assisted password setup; see [authentication](authentication.md). If the hosted API is asleep, retry after it wakes.
@@ -50,7 +50,24 @@ Sign in with an email/password account. Accounts created under code-free develop
 
 The matching plain React Native iOS project is checked in. On macOS, install the Gemfile dependencies, run `bundle exec pod install` in `frontend/ios`, then open `fufu.xcworkspace`. iOS native compilation must be verified on a Mac. Web remains available through `npm run web` and `npm run build:web`.
 
-## Verified build — 2026-12-06
+## Verified build — 1.0.2, 2026-12-06
+
+`artifacts/android/fufu-1.0.2.apk` is 42,952,082 bytes (version code 3), built
+with the photo-grid layout fix in `dac1f20` and the six-character password hints.
+SHA-256: `a0f58c51bfddfcf10f63f910170b31a90d6a2a9f80c37729046df6fb007102db`.
+
+Signature verification passed with the existing release certificate, as did
+16 KiB ZIP alignment. The APK includes both arm64-v8a and x86_64, bundled JS and
+fonts, the Render origin and the updated photo/password copy. The local fixture
+origin and test app are absent, as are the configured backend/signing secrets.
+The manifest retains minimum SDK 24, target SDK 36, no debuggable flag, disabled
+backups and disabled cleartext traffic.
+
+The production debug build installed and launched without startup errors. Escape
+stopped emulator controls during visual follow-up, so the fixed three/six-photo
+states and release-mode interactions still need manual confirmation.
+
+## Verified build — 1.0.1, 2026-12-06
 
 The plain React Native release built successfully from `e52cfb7` as
 `artifacts/android/fufu-1.0.1.apk` (42,951,842 bytes, version code 2). It uses

@@ -66,3 +66,19 @@ Render with the existing key. Signature, update-certificate consistency, bundled
 assets, API origin, secret exclusion and 16 KiB ZIP alignment checks passed. See
 the [release record](android-release.md). Release-mode interaction testing remains
 pending; no native smoke-test coverage beyond the checks above is implied.
+
+## 2026-12-06 — Photo grid wrapping fix
+
+The owner reported that adding a third photo left an empty grid while the counter
+still read 3/6. The same state was observed on the Android emulator. The editor
+now measures its available width and gives each of its three columns an explicit
+width and height, replacing percentage widths and aspect-ratio sizing around
+absolute-positioned images. The count hint now describes the main photo once
+photos exist. The shared editor covers onboarding and Edit photos.
+
+Lint, TypeScript, all 20 frontend tests and the web build passed. A debug build
+with isolated photo fixtures also passed. Escape stopped Computer Use during the
+follow-up, so visual verification of the fixed three/six-photo states remains
+pending. The test entry point and API configuration were restored; no live
+photos were modified or deleted. Version 1.0.2 also includes the six-character
+password hints; the backend must deploy the password-policy commit separately.

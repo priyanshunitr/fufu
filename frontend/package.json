@@ -1,6 +1,6 @@
 {
   "name": "fufu-frontend",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "main": "index.js",
   "dependencies": {
     "@d11/react-native-fast-image": "8.13.0",

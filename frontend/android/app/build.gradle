@@ -19,8 +19,8 @@ android {
   applicationId 'com.priyanshunitr.fufu'
   minSdkVersion rootProject.ext.minSdkVersion
   targetSdkVersion rootProject.ext.targetSdkVersion
-  versionCode 2
-  versionName "1.0.1"
+  versionCode 3
+  versionName "1.0.2"
   buildConfigField "boolean", "USE_METRO", "false"
  }
  signingConfigs {
