@@ -33,3 +33,35 @@ func TestSaltedPasswordsAndInvalidHashes(t *testing.T) {
 		t.Fatal("weak password accepted")
 	}
 }
+
+func TestPasswordLengthBoundaries(t *testing.T) {
+	for _, test := range []struct {
+		name, value string
+		want        bool
+	}{
+		{"empty", "", false},
+		{"five characters", "abcde", false},
+		{"six characters", "abcdef", true},
+		{"eleven characters", "abcdefghijk", true},
+		{"five multibyte characters", strings.Repeat("界", 5), false},
+		{"six multibyte characters", strings.Repeat("界", 6), true},
+		{"maximum", strings.Repeat("x", 128), true},
+		{"over maximum", strings.Repeat("x", 129), false},
+		{"invalid UTF-8", "abcde\xff", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if got := Valid(test.value); got != test.want {
+				t.Fatalf("Valid() = %v, want %v", got, test.want)
+			}
+		})
+	}
+	ctx := context.Background()
+	hash, err := Hash(ctx, "abcdef")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ok, err := Verify(ctx, hash, "abcdef")
+	if err != nil || !ok {
+		t.Fatal("six-character password did not verify")
+	}
+}

@@ -37,9 +37,9 @@ export default function ChangePassword() {
         </>
       ) : (
         <>
-          <Body>Choose at least 12 characters. You’ll stay signed in on this device; other devices will need your new password.</Body>
+          <Body>Choose at least 6 characters. You’ll stay signed in on this device; other devices will need your new password.</Body>
           <Field label="Current password" value={current} onChangeText={setCurrent} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="current-password" editable={!busy} />
-          <Field label="New password" placeholder="At least 12 characters" value={next} onChangeText={setNext} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" editable={!busy} />
+          <Field label="New password" placeholder="At least 6 characters" value={next} onChangeText={setNext} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" editable={!busy} />
           <Notice text={error} error />
           <Button title="Save password" busy={busy} disabled={!current || !next} onPress={save} />
         </>

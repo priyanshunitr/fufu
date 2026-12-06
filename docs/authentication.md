@@ -1,6 +1,6 @@
 # Email and password
 
-Set `AUTH_MODE=password` in the backend environment, run `go run ./cmd/migrate`, then restart the API. The app reads `/api/v1/auth/options` and shows sign-in and create-account forms. Registration needs an email and a password of 12–128 characters, followed by the existing adult onboarding. No email code is sent, and email addresses are not verified or treated as proof of identity.
+Set `AUTH_MODE=password` in the backend environment, run `go run ./cmd/migrate`, then restart the API. The app reads `/api/v1/auth/options` and shows sign-in and create-account forms. Registration needs an email and a password of 6–128 characters, followed by the existing adult onboarding. No email code is sent, and email addresses are not verified or treated as proof of identity.
 
 Passwords are salted and hashed with Argon2id (19 MiB, two iterations, one lane). Concurrent hashing is bounded and signup/login/password changes are rate limited. Native tokens remain in SecureStore; web sessions use HttpOnly cookies and CSRF protection. Production requires HTTPS. Password mode does not register the local sign-in or email-code routes.
 

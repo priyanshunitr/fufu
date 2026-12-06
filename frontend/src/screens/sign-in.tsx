@@ -97,7 +97,7 @@ export default function SignIn() {
                 <Field
                   key={register ? "new-password" : "current-password"}
                   label="Password"
-                  placeholder={register ? "At least 12 characters" : "Your password"}
+                  placeholder={register ? "At least 6 characters" : "Your password"}
                   secureTextEntry
                   autoCapitalize="none"
                   autoCorrect={false}

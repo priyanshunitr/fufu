@@ -38,7 +38,7 @@ func (a *App) registerPassword(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if !password.Valid(in.Password) {
-		return bad("Choose a password with 12 to 128 characters.")
+		return bad("Choose a password with 6 to 128 characters.")
 	}
 	hash, err := password.Hash(r.Context(), in.Password)
 	if err != nil {
@@ -111,7 +111,7 @@ func (a *App) changePassword(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if !password.Valid(in.New) {
-		return bad("Choose a password with 12 to 128 characters.")
+		return bad("Choose a password with 6 to 128 characters.")
 	}
 	var old string
 	if err := a.DB.QueryRow(r.Context(), `SELECT COALESCE(password_hash,'') FROM users WHERE id=$1`, who(r).ID).Scan(&old); err != nil {

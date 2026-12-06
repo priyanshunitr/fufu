@@ -18,7 +18,7 @@ var work = make(chan struct{}, 2)
 
 func Valid(value string) bool {
 	n := utf8.RuneCountInString(value)
-	return utf8.ValidString(value) && n >= 12 && n <= 128 && len(value) <= 512
+	return utf8.ValidString(value) && n >= 6 && n <= 128 && len(value) <= 512
 }
 
 func derive(ctx context.Context, value string, salt []byte) ([]byte, error) {
@@ -33,7 +33,7 @@ func derive(ctx context.Context, value string, salt []byte) ([]byte, error) {
 
 func Hash(ctx context.Context, value string) (string, error) {
 	if !Valid(value) {
-		return "", errors.New("use a password with 12 to 128 characters")
+		return "", errors.New("use a password with 6 to 128 characters")
 	}
 	salt := make([]byte, 16)
 	if _, err := rand.Read(salt); err != nil {
