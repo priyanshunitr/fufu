@@ -13,6 +13,7 @@ type Database interface {
 
 func NewHandler(db Database, allowedOrigins []string, api ...http.Handler) http.Handler {
 	mux := http.NewServeMux()
+	mux.Handle("/", webHandler())
 	if len(api) > 0 {
 		mux.Handle("/api/v1/", api[0])
 	}
@@ -42,7 +43,9 @@ func NewHandler(db Database, allowedOrigins []string, api ...http.Handler) http.
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Add("Vary", "Origin")
 		if origin := r.Header.Get("Origin"); origin != "" {
-			if !origins[origin] {
+			// Render terminates TLS before forwarding to Go. Browser requests to
+			// the app's own HTTPS host need no cross-origin exception.
+			if !origins[origin] && origin != "https://"+r.Host {
 				writeJSON(w, http.StatusForbidden, map[string]string{"error": "origin not allowed"})
 				return
 			}

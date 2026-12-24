@@ -28,11 +28,13 @@ Expose only the API through HTTPS, with `/health/ready` as readiness and `/healt
 
 The current API rates requests by its TCP peer address. If your host uses a reverse proxy, configure and verify trustworthy client-IP handling before opening registration publicly; blindly accepting a client-supplied `X-Forwarded-For` header would allow rate-limit bypass. Confirm this with your selected host/network topology.
 
-For web cookies, host the web frontend and API on the same site, preferably proxying `/api/v1` and `/health` on one origin. List the exact browser origin in `CORS_ALLOWED_ORIGINS`. Keep production origins HTTPS. Android uses a bearer session and is not restricted to that web origin.
+The Go service serves the web frontend and API on the same HTTPS origin. Browser sessions use the existing HttpOnly cookie and CSRF header. The service permits its own HTTPS origin automatically. Only add extra trusted origins to `CORS_ALLOWED_ORIGINS` if needed. Android continues to use bearer sessions.
 
 ## Web and Android endpoint
 
-Set the public origin in `frontend/src/config.ts`, run `npm run build:web`, and serve `frontend/dist` with a fallback to `index.html` for React Navigation paths. Never put credentials in frontend configuration. Rebuild the Android APK when the API URL changes.
+Deploy the branch containing the web release to the existing Render Go service. Keep the root directory `backend`, build command `go build -o app ./cmd/api` and start command `./app` (or keep the equivalent existing setup). Visit the root URL and refresh a route such as `/privacy`. The web handler serves the app for browser routes while leaving API and health paths separate. No additional service, database, or frontend secrets are needed.
+
+After web changes run `npm ci` and `npm run package:web` from `frontend`. Commit the generated `backend/internal/httpapi/web.zip` so a backend-only build picks it up. The package includes public Vite assets and font licenses. The standalone `npm run build:web` produces `frontend/dist` for a host that proxies `/api/v1` and serves `index.html` for browser routes. Native builds still use `frontend/src/config.ts`. Rebuild the APK only if the native client or its API URL changes.
 
 The app uses plain React Native and checked-in native source. Open `frontend/android` directly in Android Studio. Use the release script below to build a signed standalone APK locally; no Expo tooling, account, or cloud build is required. Signing credentials stay outside Git.
 

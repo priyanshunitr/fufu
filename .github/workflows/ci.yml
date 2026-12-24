@@ -48,7 +48,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm audit --audit-level=moderate
-      - run: npm run build:web
+      - run: npm run package:web
       - run: |
           mkdir -p .local/ci
           npx react-native bundle --platform android --dev false --entry-file index.js --bundle-output .local/ci/index.android.bundle --assets-dest .local/ci/android-assets

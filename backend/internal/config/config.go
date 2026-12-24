@@ -93,6 +93,9 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("SUPPORT_CONTACT is required for release")
 		}
 	}
+	if cfg.Environment == "development" {
+		cfg.AllowedOrigins = append(cfg.AllowedOrigins, "http://localhost:"+cfg.Port, "http://127.0.0.1:"+cfg.Port)
+	}
 	for _, origin := range strings.Split(os.Getenv("CORS_ALLOWED_ORIGINS"), ",") {
 		if origin = strings.TrimSpace(origin); origin != "" {
 			if origin == "*" || (cfg.Environment != "development" && !strings.HasPrefix(origin, "https://")) {
