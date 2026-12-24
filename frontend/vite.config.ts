@@ -1,8 +1,31 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { API_ORIGIN } from "./src/config";
+import type { ProxyOptions } from "vite";
+
+// The development server plays the same role as the Go server in production.
+// Only forward same-origin browser traffic from the loopback preview.
+const apiProxy: ProxyOptions = {
+  target: process.env.FUFU_WEB_PROXY || API_ORIGIN,
+  changeOrigin: true,
+  bypass(req) {
+    const origin = req.headers.origin;
+    if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host ?? "") ||
+        (origin && origin !== "http://" + req.headers.host) ||
+        req.headers["sec-fetch-site"] === "cross-site") {
+      return false;
+    }
+    // The upstream receives a server-side request after the origin check.
+    delete req.headers.origin;
+    delete req.headers.referer;
+  },
+};
 export default defineConfig({
   plugins: [react()],
-  server: { port: 8081, strictPort: true },
+  server: {
+    host: "127.0.0.1", port: 8081, strictPort: true, cors: false,
+    proxy: { "/api/v1/": apiProxy, "/health/": apiProxy },
+  },
   optimizeDeps: {
     esbuildOptions: {
       resolveExtensions: [

@@ -3,12 +3,13 @@ import {
   type LinkingOptions,
 } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { StatusBar } from "react-native";
+import { Platform, StatusBar } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "./src/features/auth/AuthProvider";
 import { Loading } from "./src/components/ui";
 import {
   navigationRef,
+  Redirect,
   flushNavigation,
   type RootParams,
 } from "./src/navigation";
@@ -80,15 +81,26 @@ const linking: LinkingOptions<RootParams> = {
 function Routes() {
   const { user, loading } = useAuth();
   if (loading) return <Loading />;
+  const sessionKey = user?.id ?? "guest";
   return (
     <NavigationContainer
+      key={Platform.OS === "web" ? sessionKey : undefined}
       ref={navigationRef}
       onReady={flushNavigation}
       linking={linking}
+      documentTitle={{ formatter: (options, route) => {
+        const title = options?.title ?? route?.name?.replaceAll("-", " ");
+        return title && title !== "index" ? title[0].toUpperCase() + title.slice(1) + " · fufu" : "fufu";
+      } }}
     >
       <Stack.Navigator
-        key={user?.id ?? "guest"}
+        key={Platform.OS === "web" ? undefined : sessionKey}
         initialRouteName="index"
+        screenLayout={({ route, children }) =>
+          !user && !["index", "sign-in", "privacy", "rules", "support"].includes(route.name)
+            ? <Redirect href="/sign-in" />
+            : <>{children}</>
+        }
         screenOptions={{ headerShown: false }}
       >
         <Stack.Screen name="tabs" component={TabNavigator} />
