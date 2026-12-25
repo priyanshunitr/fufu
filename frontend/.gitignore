@@ -6,6 +6,8 @@ node_modules/
 # Web build outputs
 dist/
 /fufu-web.zip
+/vercel/public/
+/vercel/.vercel/
 
 # Expo
 .expo/
