@@ -28,7 +28,7 @@ From the repository root, after `npm ci` in `frontend`:
 
 The toolchain uses JDK 21, Android SDK/build tools 37, target SDK 36, NDK 27.1.12297006, and Gradle 9.4.1. The first native build downloads dependencies. Native compilation is bounded to one Gradle worker and two Ninja jobs; retain the CMake object-path limit of 250 for Windows.
 
-The script uses the existing signing key, builds and verifies the APK, and writes `artifacts/android/fufu-1.0.2.apk` plus `release.json`. Package ID remains `com.priyanshunitr.fufu`; version is 1.0.2 / code 3. It includes arm64-v8a phones and x86_64 emulators. Release traffic requires HTTPS.
+The script uses the existing signing key, builds and verifies the APK, and writes `artifacts/android/fufu-1.0.3.apk` plus `release.json`. The package ID remains `com.priyanshunitr.fufu` with version 1.0.3 and version code 4. It includes arm64-v8a phones and x86_64 emulators. Release traffic requires HTTPS.
 
 ## Signing, configuration, and updates
 
@@ -41,7 +41,7 @@ Native sessions now use Android Keystore/iOS Keychain through react-native-keych
 ## Install
 
 ```powershell
-& 'D:\Android\Sdk\platform-tools\adb.exe' install -r './artifacts/android/fufu-1.0.2.apk'
+& 'D:\Android\Sdk\platform-tools\adb.exe' install -r './artifacts/android/fufu-1.0.3.apk'
 ```
 
 Sign in with an email/password account. Accounts created under code-free development login need operator-assisted password setup; see [authentication](authentication.md). If the hosted API is asleep, retry after it wakes.
@@ -49,6 +49,14 @@ Sign in with an email/password account. Accounts created under code-free develop
 ## iOS and web
 
 The matching plain React Native iOS project is checked in. On macOS, install the Gemfile dependencies, run `bundle exec pod install` in `frontend/ios`, then open `fufu.xcworkspace`. iOS native compilation must be verified on a Mac. Web remains available through `npm run web` and `npm run build:web`.
+
+See [keeping the two clients in sync](hosting-handoff.md#keeping-the-two-clients-in-sync) for how to test the same account in Android and the browser.
+
+## Verified build — 1.0.3
+
+The signed APK has version code 4 and SHA-256 `e1939f9d5c09e07fa143088bff8bf29a3da4aacffe1067c0661a1914a94a476f`. Its signing certificate matches 1.0.2. Signature and 16 KiB alignment checks passed. The bundle contains the existing HTTPS API origin.
+
+Browser checks used two Chrome pages with a local test API. They covered swipes, profile changes, messages, photo uploads, preferences and feed updates. An Android-to-browser session against the live API remains untested.
 
 ## Verified build — 1.0.2, 2026-12-06
 

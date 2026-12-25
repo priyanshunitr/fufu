@@ -30,7 +30,7 @@ The current API rates requests by its TCP peer address. If your host uses a reve
 
 ## Self-hosting the web app
 
-The website builds independently of Go. From `frontend/` with Node.js 24, run `npm ci` and `npm run package:web`. This creates `dist/` and a portable `fufu-web.zip` with the font licenses. Neither command publishes the site.
+The website builds independently of Go. From `frontend/` with Node.js 24, run `npm ci` and `npm run package:web`. This creates `dist/` and a portable `fufu-web.zip` with the icon font license. Neither command publishes the site.
 
 1. Extract the ZIP at the root of your HTTPS website. Choose a host that can proxy requests to the existing API. The browser uses relative paths for session cookies and protected photos.
 2. Configure these routes in order. Use a reverse proxy for the first two so the browser stays on your domain. Preserve the request method, body, query string, `Origin`, cookies, `Set-Cookie` responses and `X-CSRF-Token`. Disable caching on the proxy routes.
@@ -44,6 +44,14 @@ The website builds independently of Go. From `frontend/` with Node.js 24, run `n
 
 3. Add the exact website origin, such as `https://app.example.com` without a trailing slash, to the API's `CORS_ALLOWED_ORIGINS`. Keep any existing origins you need. Never put backend credentials in the frontend.
 4. On your website, check that `/health/ready` returns JSON and reloading `/sign-in` opens the app. Sign in and refresh to verify that the session persists.
+
+## Keeping the two clients in sync
+
+Build both clients from the same commit. They share the React Native screens, bottom tabs and API client. The web bundle uses React Native Web and keeps the same layout in a centered column up to 480 pixels wide. Rebuild both artifacts after a shared UI change. An already installed APK keeps its bundled code until updated.
+
+Sign in to the same account on each device. Each has its own session. With both pointed at the same API, saved changes to profiles, photos, discovery, matches, community feeds and notifications refresh on the active screen every 12 seconds and when returning to the app. Open chats check every 5 seconds. Network time adds to these intervals. Unsaved drafts and navigation stay on the device.
+
+To check a release, open Profile in both clients, save a change on one and watch for it on the other. Then pass a test profile on one while Discover is open on both. Check that the other deck advances and that a chat message arrives without reloading.
 
 ## Android endpoint
 
