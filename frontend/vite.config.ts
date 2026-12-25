@@ -3,7 +3,6 @@ import react from "@vitejs/plugin-react";
 import { API_ORIGIN } from "./src/config";
 import type { ProxyOptions } from "vite";
 
-// The development server plays the same role as the Go server in production.
 // Only forward same-origin browser traffic from the loopback preview.
 const apiProxy: ProxyOptions = {
   target: process.env.FUFU_WEB_PROXY || API_ORIGIN,

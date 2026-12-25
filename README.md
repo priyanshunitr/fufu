@@ -42,11 +42,12 @@ cd backend
 go run ./cmd/worker
 ```
 
-For the local web preview, set `API_ORIGIN` in `frontend/src/config.ts` to `http://localhost:8080` first. The checked-in default points to the hosted API for Android. In a frontend terminal:
+For a web preview using the local API, run the following in a new PowerShell terminal. Omit the `FUFU_WEB_PROXY` line in a fresh terminal to use the hosted API.
 
 ```powershell
 cd frontend
 npm ci
+$env:FUFU_WEB_PROXY = 'http://localhost:8080'
 npm run web
 ```
 
@@ -70,7 +71,9 @@ Backend/database secrets belong in `backend/.env`. Compose reads this file throu
 
 The API and worker use `DATABASE_URL`; migrations use `DATABASE_URL_UNPOOLED`. No Neon credentials belong in the frontend. Photos use local storage or authenticated Cloudinary storage selected by `MEDIA_STORAGE`; Neon stores their metadata, not the image files. Follow [Cloudinary setup and photo migration](docs/cloudinary.md) before switching an existing installation.
 
-The frontend's public API origin is in `frontend/src/config.ts`, defaulting to `https://fufu-ofqd.onrender.com`. For a local API, use `http://10.0.2.2:8080` on the Android emulator or `http://localhost:8080` on web/iOS simulator, then rebuild. A physical phone needs your computer's LAN address. HTTP is allowed only in Android debug variants. Browser origins must be listed in backend `CORS_ALLOWED_ORIGINS`. Never place backend credentials in the frontend.
+The native app reads its public API origin from `frontend/src/config.ts`, defaulting to `https://fufu-ofqd.onrender.com`. For a local API, use `http://10.0.2.2:8080` on the Android emulator or `http://localhost:8080` on the iOS simulator, then rebuild. A physical phone needs your computer's LAN address. HTTP is allowed only in Android debug variants.
+
+The web app uses relative URLs. Run `npm run package:web` from `frontend/` to create `frontend/fufu-web.zip`. See [self-hosting the web app](docs/hosting-handoff.md#self-hosting-the-web-app) for the proxy and browser origin settings. Never place backend credentials in the frontend.
 
 ## Checks
 

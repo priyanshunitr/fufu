@@ -3,9 +3,12 @@
 # dependencies
 node_modules/
 
+# Web build outputs
+dist/
+/fufu-web.zip
+
 # Expo
 .expo/
-dist/
 web-build/
 expo-env.d.ts
 

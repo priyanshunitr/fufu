@@ -28,11 +28,26 @@ Expose only the API through HTTPS, with `/health/ready` as readiness and `/healt
 
 The current API rates requests by its TCP peer address. If your host uses a reverse proxy, configure and verify trustworthy client-IP handling before opening registration publicly; blindly accepting a client-supplied `X-Forwarded-For` header would allow rate-limit bypass. Confirm this with your selected host/network topology.
 
-For web cookies, host the web frontend and API on the same site, preferably proxying `/api/v1` and `/health` on one origin. List the exact browser origin in `CORS_ALLOWED_ORIGINS`. Keep production origins HTTPS. Android uses a bearer session and is not restricted to that web origin.
+## Self-hosting the web app
 
-## Web and Android endpoint
+The website builds independently of Go. From `frontend/` with Node.js 24, run `npm ci` and `npm run package:web`. This creates `dist/` and a portable `fufu-web.zip` with the font licenses. Neither command publishes the site.
 
-Set the public origin in `frontend/src/config.ts`, run `npm run build:web`, and serve `frontend/dist` with a fallback to `index.html` for React Navigation paths. Never put credentials in frontend configuration. Rebuild the Android APK when the API URL changes.
+1. Extract the ZIP at the root of your HTTPS website. Choose a host that can proxy requests to the existing API. The browser uses relative paths for session cookies and protected photos.
+2. Configure these routes in order. Use a reverse proxy for the first two so the browser stays on your domain. Preserve the request method, body, query string, `Origin`, cookies, `Set-Cookie` responses and `X-CSRF-Token`. Disable caching on the proxy routes.
+
+   | Request | Destination |
+   | --- | --- |
+   | `/api/v1/*` | `https://fufu-ofqd.onrender.com/api/v1/*` |
+   | `/health/*` | `https://fufu-ofqd.onrender.com/health/*` |
+   | Existing file | Serve the file |
+   | Other browser routes | Serve `/index.html` for navigation and refreshes |
+
+3. Add the exact website origin, such as `https://app.example.com` without a trailing slash, to the API's `CORS_ALLOWED_ORIGINS`. Keep any existing origins you need. Never put backend credentials in the frontend.
+4. On your website, check that `/health/ready` returns JSON and reloading `/sign-in` opens the app. Sign in and refresh to verify that the session persists.
+
+## Android endpoint
+
+Set the native API origin in `frontend/src/config.ts`. Rebuild the Android APK when the API URL changes. Android uses a bearer session independent of the browser origin.
 
 The app uses plain React Native and checked-in native source. Open `frontend/android` directly in Android Studio. Use the release script below to build a signed standalone APK locally; no Expo tooling, account, or cloud build is required. Signing credentials stay outside Git.
 

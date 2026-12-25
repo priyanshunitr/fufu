@@ -3,8 +3,7 @@ import { zipSync } from "fflate";
 import { relative, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Render builds from backend/ alone. Keep its embedded browser release
-// reproducible without requiring Node or the mobile project on the host.
+// Keep the static site portable, with index.html at the archive root.
 const files = {};
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const entries = await readdir(dist, { recursive: true, withFileTypes: true });
@@ -19,5 +18,5 @@ for (const font of ["dm-sans", "fraunces"]) {
   files[font + "-license.txt"] = await readFile(new URL("../node_modules/@fontsource-variable/" + font + "/LICENSE", import.meta.url));
 }
 const bundle = zipSync(files, { level: 9, mtime: new Date(2000, 0, 1) });
-await writeFile(new URL("../../backend/internal/httpapi/web.zip", import.meta.url), bundle);
-console.log("Packaged", Object.keys(files).length, "web assets for the Go API.");
+await writeFile(new URL("../fufu-web.zip", import.meta.url), bundle);
+console.log("Packaged", Object.keys(files).length, "web assets in fufu-web.zip.");
