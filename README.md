@@ -42,15 +42,13 @@ cd backend
 go run ./cmd/worker
 ```
 
-The Go API also serves the packaged website at [localhost:8080](http://localhost:8080/). For web development with hot reload, run the following from a separate terminal. The preview at [127.0.0.1:8081](http://127.0.0.1:8081/) connects to the existing Render API by default. Set `$env:FUFU_WEB_PROXY = 'http://127.0.0.1:8080'` before `npm run web` to use the local API.
+For the local web preview, set `API_ORIGIN` in `frontend/src/config.ts` to `http://localhost:8080` first. The checked-in default points to the hosted API for Android. In a frontend terminal:
 
 ```powershell
 cd frontend
 npm ci
 npm run web
 ```
-
-For deployment, run `npm run package:web` in `frontend` after web changes, and commit the updated `backend/internal/httpapi/web.zip` alongside the source. The Go build embeds this public bundle so a backend-only Render build can serve both the site and API. See [hosting instructions](docs/hosting-handoff.md).
 
 For Android, open `frontend/android` in Android Studio, let Gradle sync, select a device and press **Run**. The default `debug` variant bundles JavaScript and uses the hosted API; no development server is required. See [Android setup and builds](docs/android-release.md). The web preview uses [localhost:8081](http://localhost:8081). With `AUTH_MODE=password`, create an account with an email and a password of at least 6 characters, then enter your name and birthday. No email code is needed. Use synthetic addresses such as `demo@example.test`. See [password authentication](docs/authentication.md) to set passwords for existing test accounts. `AUTH_MODE=local` retains email-only sign-in in development; `AUTH_MODE=email_code` explicitly selects the old email-code flow with Mailpit/provider delivery.
 
