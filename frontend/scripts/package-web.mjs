@@ -14,9 +14,9 @@ for (const path of entries.filter(e => e.isFile()).map(e => join(e.parentPath, e
   files[name] = await readFile(path);
 }
 if (!files["index.html"]) throw new Error("Missing web entry point");
-for (const font of ["dm-sans", "fraunces"]) {
-  files[font + "-license.txt"] = await readFile(new URL("../node_modules/@fontsource-variable/" + font + "/LICENSE", import.meta.url));
-}
+files["ionicons-license.txt"] = await readFile(
+  new URL("../node_modules/@react-native-vector-icons/ionicons/LICENSE", import.meta.url),
+);
 const bundle = zipSync(files, { level: 9, mtime: new Date(2000, 0, 1) });
 await writeFile(new URL("../fufu-web.zip", import.meta.url), bundle);
 console.log("Packaged", Object.keys(files).length, "web assets in fufu-web.zip.");

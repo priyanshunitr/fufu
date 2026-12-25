@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Brand, Button, Field, Notice } from "../components/ui";
+import { Brand, Button, Field, IconButton, Notice } from "../components/ui";
 import { api, message } from "../lib/api";
 import { useResource } from "../lib/useResource";
 import { AuthOptions, useAuth } from "../features/auth/AuthProvider";
@@ -19,6 +19,7 @@ export default function SignIn() {
   const options = useResource<AuthOptions>("/auth/options");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [visible, setVisible] = useState(false);
   const [register, setRegister] = useState(false);
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
@@ -32,6 +33,10 @@ export default function SignIn() {
     );
   async function submit() {
     if (busy || !options.data) return;
+    if (needsPassword && register && Array.from(password).length < 6) {
+      setError("Use at least 6 characters for your password.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -94,19 +99,31 @@ export default function SignIn() {
                 editable={!sent && !busy}
               />
               {needsPassword && (
-                <Field
-                  key={register ? "new-password" : "current-password"}
-                  label="Password"
-                  placeholder={register ? "At least 6 characters" : "Your password"}
-                  secureTextEntry
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete={register ? "new-password" : "current-password"}
-                  value={password}
-                  onChangeText={setPassword}
-                  editable={!busy}
-                  onSubmitEditing={submit}
-                />
+                <View>
+                  <Field
+                    key={register ? "new-password" : "current-password"}
+                    label="Password"
+                    placeholder={register ? "At least 6 characters" : "Your password"}
+                    secureTextEntry={!visible}
+                    style={{ paddingRight: 56 }}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete={register ? "new-password" : "current-password"}
+                    value={password}
+                    onChangeText={setPassword}
+                    editable={!busy}
+                    onSubmitEditing={submit}
+                  />
+                  <View style={{ position: "absolute", right: 4, bottom: 4 }}>
+                    <IconButton
+                      label={visible ? "Hide password" : "Show password"}
+                      icon={visible ? "eye-off-outline" : "eye-outline"}
+                      size={22}
+                      disabled={busy}
+                      onPress={() => setVisible(!visible)}
+                    />
+                  </View>
+                </View>
               )}
               {sent && (
                 <Field
@@ -138,6 +155,7 @@ export default function SignIn() {
                     onPress={() => {
                       setRegister(!register);
                       setPassword("");
+                      setVisible(false);
                       setError("");
                     }}
                   />

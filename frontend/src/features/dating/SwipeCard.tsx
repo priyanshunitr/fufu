@@ -70,7 +70,9 @@ export function SwipeCard({
   onDecide: (action: "like" | "pass") => Promise<void>;
   onReconsider: () => void;
 }) {
-  const { width } = useWindowDimensions();
+  const window = useWindowDimensions();
+  const [deckWidth, setDeckWidth] = useState(0);
+  const width = deckWidth || window.width;
   const [photo, setPhoto] = useState(0);
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
@@ -119,7 +121,7 @@ export function SwipeCard({
   });
   return (
     <View style={{ flex: 1 }}>
-      <View style={styles.deck}>
+      <View style={styles.deck} onLayout={(event) => setDeckWidth(event.nativeEvent.layout.width)}>
         <View
           style={[styles.behind, { overflow: "hidden" }]}
           pointerEvents="none"
