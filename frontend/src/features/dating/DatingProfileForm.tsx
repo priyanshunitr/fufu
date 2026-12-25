@@ -25,17 +25,17 @@ export function DatingProfileForm({
   initial: DatingSettings | null;
   onboarding?: boolean;
   photoReady?: boolean;
-  onSaved?: () => void;
+  onSaved?: (value: DatingSettings) => void;
   onSavingChange?: (saving: boolean) => void;
 }) {
-  const [values, setValues] = useState(
-    initial ?? {
-      ...defaults,
-      interested_in: onboarding ? [] : defaults.interested_in,
-    },
-  );
-  const [min, setMin] = useState(String(values.min_age));
-  const [max, setMax] = useState(String(values.max_age));
+  const [draft, setDraft] = useState<DatingSettings | null>(null);
+  const values = draft ?? initial ?? {
+    ...defaults,
+    interested_in: onboarding ? [] : defaults.interested_in,
+  };
+  const [ages, setAges] = useState<{ min: string; max: string } | null>(null);
+  const min = ages?.min ?? String(values.min_age);
+  const max = ages?.max ?? String(values.max_age);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -43,7 +43,7 @@ export function DatingProfileForm({
     key: K,
     value: DatingSettings[K],
   ) {
-    setValues((v) => ({ ...v, [key]: value }));
+    setDraft({ ...values, [key]: value });
     setNotice("");
   }
   const payload = {
@@ -68,7 +68,9 @@ export function DatingProfileForm({
         method: "PUT",
         body: payload,
       });
-      onSaved?.();
+      onSaved?.(payload);
+      setDraft(null);
+      setAges(null);
       setNotice(
         payload.discoverable
           ? "Your dating profile is visible to people with reciprocal preferences."
@@ -125,8 +127,8 @@ export function DatingProfileForm({
       <View style={{ gap: 12 }}>
         <Label>Preferred age range</Label>
         <View style={{ flexDirection: "row", gap: 16 }}>
-          <View style={{ flex: 1 }}><Field editable={!busy} label="From" value={min} onChangeText={setMin} keyboardType="number-pad" maxLength={3} /></View>
-          <View style={{ flex: 1 }}><Field editable={!busy} label="To" value={max} onChangeText={setMax} keyboardType="number-pad" maxLength={3} /></View>
+          <View style={{ flex: 1 }}><Field editable={!busy} label="From" value={min} onChangeText={(v) => setAges({ min: v, max })} keyboardType="number-pad" maxLength={3} /></View>
+          <View style={{ flex: 1 }}><Field editable={!busy} label="To" value={max} onChangeText={(v) => setAges({ min, max: v })} keyboardType="number-pad" maxLength={3} /></View>
         </View>
         <Body muted>18 and over.</Body>
       </View>

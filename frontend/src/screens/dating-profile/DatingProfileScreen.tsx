@@ -5,7 +5,7 @@ import { DatingProfile } from "../../features/dating/types";
 import { ProfileCard } from "../../features/dating/ProfileCard";
 export default function Profile() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const data = useResource<DatingProfile>("/dating-profiles/" + id);
+  const data = useResource<DatingProfile>("/dating-profiles/" + id, { live: true });
   return (
     <Screen title={data.data?.display_name ?? "Profile"}>
       <Notice text={data.error} error />

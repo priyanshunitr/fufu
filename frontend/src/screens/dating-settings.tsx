@@ -4,7 +4,7 @@ import { useResource } from "../lib/useResource";
 import { DatingSettings } from "../features/dating/types";
 import { DatingProfileForm } from "../features/dating/DatingProfileForm";
 export default function Settings() {
-  const data = useResource<DatingSettings | null>("/me/dating-profile");
+  const data = useResource<DatingSettings | null>("/me/dating-profile", { live: true });
   return (
     <Screen
       title="Discovery settings"
@@ -16,7 +16,9 @@ export default function Settings() {
         onPress={() => router.push("/photos")}
       />
       <Notice text={data.error} error />
-      {data.loading ? <Loading /> : !data.error && <DatingProfileForm initial={data.data} />}
+      {data.loading ? <Loading /> : (!data.error || data.data) && (
+        <DatingProfileForm initial={data.data} onSaved={data.acceptSaved} />
+      )}
       <Button
         title="Back to discovery"
         secondary

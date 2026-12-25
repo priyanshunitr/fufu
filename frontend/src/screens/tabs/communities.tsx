@@ -26,10 +26,10 @@ const categoryIcons: Record<string, IconName> = {
 };
 export default function Communities() {
   const [explore, setExplore] = useState(true);
-  const directory = useResource<Page<Community>>("/communities");
+  const directory = useResource<Page<Community>>("/communities", { live: true });
   const [filter, setFilter] = useState("");
   const feed = usePaged<Post>(
-    "/feed" + (filter ? "?community_id=" + filter : ""),
+    explore ? null : "/feed" + (filter ? "?community_id=" + filter : ""),
   );
   async function refresh() {
     await Promise.all([directory.refresh(), feed.refresh()]);

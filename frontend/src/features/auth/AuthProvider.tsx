@@ -4,12 +4,14 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { Platform } from "react-native";
 import { getToken, setToken } from "../../platform/secureSession";
 import { clearPhotoCache } from "../../platform/Image";
 import { api, setCredentials, setUnauthorizedHandler } from "../../lib/api";
+import { watchForeground } from "../../lib/foreground";
 
 export type User = {
   id: string;
@@ -49,6 +51,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const latestRead = useRef(0);
   const clear = useCallback(() => {
     clearPhotoCache();
     setCredentials(null, null);
@@ -56,11 +59,28 @@ export function AuthProvider({ children }: PropsWithChildren) {
     void storeToken(null).catch(() => {});
   }, []);
   const refresh = useCallback(async () => {
+    const read = ++latestRead.current;
     const value = await api<User>("/me");
+    if (read !== latestRead.current) return value;
     setCredentials(nativeToken, value.csrf_token);
-    setUser(value);
+    setUser((current) => JSON.stringify(current) === JSON.stringify(value) ? current : value);
     return value;
   }, []);
+  useEffect(() => {
+    if (!user) return;
+    let pending = false;
+    return watchForeground(async () => {
+      if (pending) return;
+      pending = true;
+      try {
+        await refresh();
+      } catch {
+        // A 401 already clears the session. Retry connection errors next time.
+      } finally {
+        pending = false;
+      }
+    });
+  }, [refresh, user]);
   useEffect(() => {
     let mounted = true;
     setUnauthorizedHandler(clear);

@@ -79,7 +79,7 @@ export default function Discover() {
           </View>
         ) : person ? (
           <SwipeCard
-            key={person.id}
+            key={person.id + ":" + person.photos.join(",")}
             profile={person}
             onDecide={async (action) => {
               if (!feed.decide(person, action)) throw new Error("Swipe paused");

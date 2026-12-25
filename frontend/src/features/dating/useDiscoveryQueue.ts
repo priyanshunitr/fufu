@@ -9,6 +9,7 @@ import { useFocusEffect } from "../../navigation";
 import { prefetchPhoto } from "../../platform/Image";
 import { v4 as randomUUID } from "uuid";
 import { api, photoSource, type Page } from "../../lib/api";
+import { watchForeground } from "../../lib/foreground";
 import type { DatingProfile } from "./types";
 import { createDiscoveryQueue, DISCOVERY_LOOKAHEAD } from "./discoveryQueue";
 
@@ -32,7 +33,11 @@ export function useDiscoveryQueue() {
   useFocusEffect(
     useCallback(() => {
       void queue.refresh();
-      return () => queue.pause();
+      const stop = watchForeground(queue.sync);
+      return () => {
+        stop();
+        queue.pause();
+      };
     }, [queue]),
   );
 

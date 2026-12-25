@@ -5,8 +5,9 @@ import { Screen, Card, Label, Button, Notice, Loading } from "../components/ui";
 import { api, message } from "../lib/api";
 import { useResource } from "../lib/useResource";
 type Preferences = { community: boolean; dating: boolean };
-function Form({ initial }: { initial: Preferences }) {
-  const [value, setValue] = useState(initial);
+function Form({ initial, onSaved }: { initial: Preferences; onSaved: (value: Preferences) => void }) {
+  const [draft, setDraft] = useState<Preferences | null>(null);
+  const value = draft ?? initial;
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -15,6 +16,8 @@ function Form({ initial }: { initial: Preferences }) {
     setError("");
     try {
       await api("/me/notification-preferences", { method: "PUT", body: value });
+      onSaved(value);
+      setDraft(null);
       setNotice(
         "Preferences saved. Existing notifications stay in your inbox.",
       );
@@ -31,13 +34,15 @@ function Form({ initial }: { initial: Preferences }) {
         <Switch
           accessibilityLabel="Community notifications"
           value={value.community}
-          onValueChange={(community) => setValue((v) => ({ ...v, community }))}
+          disabled={busy}
+          onValueChange={(community) => setDraft({ ...value, community })}
         />
         <Label>Match and message notifications</Label>
         <Switch
           accessibilityLabel="Dating notifications"
           value={value.dating}
-          onValueChange={(dating) => setValue((v) => ({ ...v, dating }))}
+          disabled={busy}
+          onValueChange={(dating) => setDraft({ ...value, dating })}
         />
       </Card>
       <Notice text={error} error />
@@ -51,7 +56,7 @@ function Form({ initial }: { initial: Preferences }) {
   );
 }
 export default function Settings() {
-  const data = useResource<Preferences>("/me/notification-preferences");
+  const data = useResource<Preferences>("/me/notification-preferences", { live: true });
   return (
     <Screen
       title="A little quieter, if you like."
@@ -59,7 +64,7 @@ export default function Settings() {
     >
       <Notice text={data.error} error />
       {data.loading && <Loading />}
-      {data.data && <Form initial={data.data} />}
+      {data.data && <Form initial={data.data} onSaved={data.acceptSaved} />}
       <Button title="Back" secondary onPress={() => router.back()} />
     </Screen>
   );

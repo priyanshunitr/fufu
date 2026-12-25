@@ -21,12 +21,11 @@ import { colors as c } from "../../theme";
 export default function Profile() {
   const { user, refresh, signOut } = useAuth();
   const catalog = useResource<Page<{ id: string; name: string }>>("/interests");
-  const photos = useResource<Page<{ id: string }>>("/me/photos");
-  const photoRefresh = photos.refresh;
+  const photos = useResource<Page<{ id: string }>>("/me/photos", { live: true });
   useFocusEffect(
     useCallback(() => {
-      void photoRefresh();
-    }, [photoRefresh]),
+      void refresh().catch(() => {});
+    }, [refresh]),
   );
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(user?.display_name ?? "");
@@ -127,7 +126,14 @@ export default function Profile() {
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            onPress={() => setEditing((v) => !v)}
+            onPress={() => {
+              if (!editing) {
+                setName(user?.display_name ?? "");
+                setBio(user?.bio ?? "");
+                setInterests(user?.interests ?? []);
+              }
+              setEditing(!editing);
+            }}
             style={styles.action}
           >
             <View style={styles.circle}>

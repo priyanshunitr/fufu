@@ -27,6 +27,67 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
 const pass = (queue) => queue.decide(queue.getSnapshot().items[0], "pass");
 const ok = () => Promise.resolve({ match_id: null });
 
+test("sync removes remote swipes, updates photos and refills an empty deck without flashing", async () => {
+  let available = people(1, 3);
+  const queue = createDiscoveryQueue({ fetch: async () => available, save: ok });
+  await queue.refresh();
+  const original = queue.getSnapshot();
+  await queue.sync();
+  assert.equal(queue.getSnapshot(), original);
+  available = [{ ...available[1], photos: ["updated"] }, available[2]];
+  const request = queue.sync();
+  assert.equal(queue.getSnapshot(), original);
+  await request;
+  assert.deepEqual(queue.getSnapshot().items, available);
+  assert.equal(queue.getSnapshot().revision, original.revision);
+  available = [];
+  await queue.sync();
+  assert.deepEqual(queue.getSnapshot().items, []);
+  available = people(7, 1);
+  await queue.sync();
+  assert.deepEqual(queue.getSnapshot().items, available);
+});
+
+test("a delayed sync cannot undo a local swipe, but a later reset of passes can", async () => {
+  const pending = deferred();
+  let reads = 0;
+  const queue = createDiscoveryQueue({
+    fetch: async () => ++reads === 2 ? pending.promise : people(1, 3),
+    save: ok,
+  });
+  await queue.refresh();
+  const sync = queue.sync();
+  pass(queue);
+  await settle();
+  pending.resolve(people(1, 3));
+  await sync;
+  assert.equal(queue.getSnapshot().items[0].id, "2");
+  await queue.sync();
+  assert.equal(queue.getSnapshot().items[0].id, "1");
+});
+
+test("sync skips paused decks and failed decisions and keeps ready cards on network loss", async () => {
+  let reads = 0;
+  const queue = createDiscoveryQueue({
+    fetch: async () => {
+      if (++reads > 1) throw new Error("Offline");
+      return people(1, 3);
+    },
+    save: async () => { throw new Error("Offline"); },
+  });
+  await queue.refresh();
+  const ready = queue.getSnapshot();
+  await queue.sync();
+  assert.equal(queue.getSnapshot(), ready);
+  pass(queue);
+  await settle();
+  await queue.sync();
+  assert.equal(queue.getSnapshot().failed, 1);
+  queue.pause();
+  await queue.sync();
+  assert.equal(reads, 2);
+});
+
 test("rapid swipes advance immediately while saves are still pending", async () => {
   let reads = 0;
   const saves = [];

@@ -9,13 +9,14 @@ export default function Account() {
   const authOptions = useResource<AuthOptions>("/auth/options");
   const sessions = useResource<
     Page<{ id: string; label: string; current: boolean }>
-  >(user ? "/me/sessions" : null);
+  >(user ? "/me/sessions" : null, { live: true });
   const blocks = useResource<Page<{ id: string; display_name: string }>>(
     user?.onboarded ? "/me/blocks" : null,
+    { live: true },
   );
   const reports = useResource<
     Page<{ id: string; category: string; status: string }>
-  >(user?.onboarded ? "/me/reports" : null);
+  >(user?.onboarded ? "/me/reports" : null, { live: true });
   const [error, setError] = useState("");
   if (loading) return <Loading />;
   if (!user) return <Redirect href="/sign-in" />;

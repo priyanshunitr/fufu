@@ -15,7 +15,7 @@ export function PhotoEditor({
   onReadyChange?: (ready: boolean) => void;
   disabled?: boolean;
 }) {
-  const photos = useResource<Page<{ id: string }>>("/me/photos");
+  const photos = useResource<Page<{ id: string }>>("/me/photos", { live: true });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [gridWidth, setGridWidth] = useState(0);

@@ -46,29 +46,37 @@ export function createDiscoveryQueue(deps: {
     const failed = [...decisions.values()].filter((d) => d.failed).length;
     publish({ failed, pending: decisions.size - failed });
   };
-  async function fetchBatch() {
-    if (!active || request || exhausted) return;
+  async function fetchBatch(sync = false) {
+    if (!active || request || (!sync && exhausted)) return;
+    if (sync && (decisions.size || state.error)) return;
+    // The server may have reset passes on another device since our last save.
+    if (sync) excluded.clear();
     const controller = new AbortController();
     request = controller;
     const started = generation;
     const startedActions = actionRevision;
-    publish({ loading: state.items.length === 0, error: "" });
+    if (!sync) publish({ loading: state.items.length === 0, error: "" });
     try {
       const incoming = await deps.fetch(controller.signal);
       if (started !== generation || controller.signal.aborted) return;
       exhausted = incoming.length < 20;
-      const ids = new Set(state.items.map((p) => p.id));
+      // A full refresh reflects swipes, blocks and changed preferences on
+      // other devices. Still exclude any decisions made during this request.
+      const existing = sync ? [] : state.items;
+      const ids = new Set(existing.map((p) => p.id));
       const fresh = incoming.filter((person) => {
         if (excluded.has(person.id) || ids.has(person.id)) return false;
         ids.add(person.id);
         return true;
       });
+      const items = [...existing, ...fresh].slice(0, 20);
+      if (sync && JSON.stringify(items) === JSON.stringify(state.items)) return;
       publish({
-        items: [...state.items, ...fresh].slice(0, 20),
+        items,
         loading: false,
       });
     } catch (error) {
-      if (started === generation && !controller.signal.aborted)
+      if (!sync && started === generation && !controller.signal.aborted)
         publish({
           loading: false,
           error:
@@ -138,6 +146,7 @@ export function createDiscoveryQueue(deps: {
       };
     },
     getSnapshot: () => state,
+    sync: () => fetchBatch(true),
     refresh() {
       active = true;
       exhausted = false;

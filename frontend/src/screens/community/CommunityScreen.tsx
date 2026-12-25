@@ -15,7 +15,7 @@ import { Community, Post } from "../../features/community/types";
 import { Composer, PostCard } from "../../features/community/components";
 export default function CommunityScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const detail = useResource<Community>(`/communities/${id}`);
+  const detail = useResource<Community>(`/communities/${id}`, { live: true });
   const c = detail.data;
   const posts = usePaged<Post>(c?.joined ? `/communities/${id}/posts` : null);
   const [busy, setBusy] = useState(false);

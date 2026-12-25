@@ -128,7 +128,7 @@ function Reply({
 }
 export default function Discussion() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const post = useResource<Post>(`/posts/${id}`);
+  const post = useResource<Post>(`/posts/${id}`, { live: true });
   const replies = usePaged<Comment>(`/posts/${id}/comments`);
   const [body, setBody] = useState("");
   const [parent, setParent] = useState("");
