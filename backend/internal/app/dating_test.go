@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+
+	"fufu/backend/internal/models"
 )
 
 func datingMember(t *testing.T, a *App, m *fakeMail, email, gender string, interested []string) (string, string, string) {
@@ -19,7 +21,7 @@ func datingMember(t *testing.T, a *App, m *fakeMail, email, gender string, inter
 	if err = os.WriteFile(filepath.Join(a.Options.MediaDir, id+".jpg"), []byte("synthetic-photo"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	expect(t, request(t, a, "PUT", "/api/v1/me/dating-profile", session, datingInput{Bio: "A synthetic dating profile", Gender: gender, InterestedIn: interested, MinAge: 18, MaxAge: 40, Intention: "relationship", Discoverable: true}), 204)
+	expect(t, request(t, a, "PUT", "/api/v1/me/dating-profile", session, models.DatingInput{Bio: "A synthetic dating profile", Gender: gender, InterestedIn: interested, MinAge: 18, MaxAge: 40, Intention: "relationship", Discoverable: true}), 204)
 	return session, id, photo
 }
 func TestReciprocalDiscoveryPrivateFieldsAndPause(t *testing.T) {
@@ -45,7 +47,7 @@ func TestReciprocalDiscoveryPrivateFieldsAndPause(t *testing.T) {
 	}
 	expect(t, request(t, a, "GET", "/api/v1/dating-profiles/"+bobID, alice, nil), 404)
 	expect(t, request(t, a, "GET", "/api/v1/media/"+photo, alice, nil), 404)
-	expect(t, request(t, a, "PUT", "/api/v1/me/dating-profile", bob, datingInput{Bio: "A synthetic profile", Gender: "man", InterestedIn: []string{"man"}, MinAge: 18, MaxAge: 40, Intention: "relationship", Discoverable: true}), 204)
+	expect(t, request(t, a, "PUT", "/api/v1/me/dating-profile", bob, models.DatingInput{Bio: "A synthetic profile", Gender: "man", InterestedIn: []string{"man"}, MinAge: 18, MaxAge: 40, Intention: "relationship", Discoverable: true}), 204)
 	if len(items(t, a, "/discovery", alice)) != 0 {
 		t.Fatal("nonreciprocal gender shown")
 	}

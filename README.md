@@ -129,13 +129,21 @@ The rehearsal deliberately uses its own Docker PostgreSQL database, separate vol
 
 ```text
 frontend/src/screens/           Screens registered in App.tsx
-frontend/src/features/      Auth, communities, dating and chat
-frontend/src/lib/           API client and data hooks
-backend/cmd/                API, migrate, worker, admin, healthcheck and seed-demo commands
-backend/internal/app/       Authenticated application routes and integration tests
-backend/migrations/         Embedded, checksummed SQL migrations
-docs/                       Product rules, API notes and operations
-scripts/                    Local backup/restore verification
+frontend/src/features/          Auth, communities, dating and chat
+frontend/src/lib/               API client and data hooks
+backend/cmd/                    API, migrate, worker, admin, healthcheck and seed-demo commands
+backend/internal/app/           Application wiring and API integration tests
+backend/internal/httpapi/       HTTP server, health checks and CORS
+backend/internal/routes/        HTTP methods, paths and access policies
+backend/internal/controllers/   Request parsing, cookies and HTTP responses
+backend/internal/services/      Business rules, permissions, transactions and cleanup
+backend/internal/models/        Typed inputs, identity, session and paginated results
+backend/internal/repositories/  PostgreSQL queries and row mapping
+backend/migrations/             Embedded, checksummed SQL migrations
+docs/                           Product rules, API notes and operations
+scripts/                        Local backup/restore verification
 ```
+
+To trace a request, start in `backend/internal/routes/routes.go`. For example, `POST /api/v1/dating-actions` goes to `controllers/dating.go`, then `services/dating.go`. The service uses `models.DatingActionInput` and calls the queries in `repositories/dating.go` within a transaction. For endpoints that check permissions or rate limits before parsing JSON, the controller supplies a deferred `jsonBody` reader.
 
 Use Ctrl+C for local processes. `docker compose --profile local-db stop` stops local Docker services while retaining data; `docker compose -f compose.release.yaml stop` stops the rehearsal. These commands do not stop Neon. Do not add `--volumes` unless you intend to delete the corresponding database and media data.

@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"fufu/backend/internal/models"
 )
 
 type failingMail struct{}
@@ -81,7 +83,7 @@ func TestOperationsAndSupportScope(t *testing.T) {
 	}
 	expect(t, request(t, a, "GET", "/api/v1/admin/overview", memberSession, nil), 403)
 	expect(t, request(t, a, "GET", "/api/v1/admin/overview", admin, nil), 200)
-	input := communityInput{Slug: "test-community", Name: "Test Community", Description: "Synthetic test", Rules: "Be kind", Status: "active"}
+	input := models.CommunityInput{Slug: "test-community", Name: "Test Community", Description: "Synthetic test", Rules: "Be kind", Status: "active"}
 	id := expect(t, request(t, a, "POST", "/api/v1/admin/communities", admin, input), 201)["id"].(string)
 	input.Status = "archived"
 	expect(t, request(t, a, "PATCH", "/api/v1/admin/communities/"+id, admin, input), 204)
