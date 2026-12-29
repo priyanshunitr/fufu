@@ -17,7 +17,8 @@ func (c *ChatController) InitChatControllerRoutes(router *gin.RouterGroup) {
 	match := router.Group("/matches/:id")
 	match.GET("", c.MatchDetail())
 	match.GET("/messages", c.Messages())
-	match.POST("/messages", c.SendMessage())
+	match.POST("/messages", c.SendMessage(false))
+	router.POST("/me/likes/:id/message", c.SendMessage(true))
 	match.PUT("/read", c.ReadMessages())
 	match.DELETE("/inbox", c.HideConversation())
 	router.GET("/me/notification-preferences", c.GetNotificationPreferences())
@@ -57,14 +58,18 @@ func (c *ChatController) Messages() gin.HandlerFunc {
 	}
 }
 
-func (c *ChatController) SendMessage() gin.HandlerFunc {
+func (c *ChatController) SendMessage(introduction bool) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		id, err := c.Service.SendMessage(ctx.Request.Context(), who(ctx), ctx.Param("id"), jsonBody[models.SendMessageInput](ctx))
+		result, err := c.Service.SendMessage(ctx.Request.Context(), who(ctx), ctx.Param("id"), introduction, jsonBody[models.SendMessageInput](ctx))
 		if err != nil {
 			fail(ctx, err)
 			return
 		}
-		writeJSON(ctx, http.StatusCreated, gin.H{"id": id})
+		if introduction {
+			writeJSON(ctx, http.StatusCreated, result)
+			return
+		}
+		writeJSON(ctx, http.StatusCreated, gin.H{"id": result.ID})
 	}
 }
 

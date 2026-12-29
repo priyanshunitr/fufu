@@ -6,6 +6,8 @@ Discovery enforces reciprocal age/gender preferences, active accounts, photos an
 
 `GET/PUT /me/dating-profile`, `DELETE /me/dating-profile/discovery` (pause), `GET /discovery`, `GET /dating-profiles/{id}`, `POST /dating-actions` (`target_id`, `action: like|pass`), `DELETE /me/passes` (explicitly reconsider passes), `GET /matches`, `DELETE /matches/{id}`. Prefix all routes with `/api/v1`.
 
+**Likes** shows Sent, Received and Matches via `GET /me/likes?filter=sent|received|matches`. The first two lists show one-sided likes for visible profiles. Use `DELETE /me/likes/{user_id}` to undo a sent like before a conversation starts. From Sent you can send [one introduction](conversations.md). The recipient can reply or like back to unlock chat. Matches shows active mutual likes, while `GET /matches` serves the Chats inbox including introductions. Migration `0007_introductions.sql` preserves existing matches as mutual.
+
 Like/pass decisions persist. Identical repeated likes are safe. Sorted participant row locks and a unique canonical user pair ensure simultaneous mutual likes create one match. Match notifications are inserted in the same transaction with unique deduplication keys.
 
 Pausing preserves existing matches and their profile access. Unmatching ends access to the dating profile/photos and never recreates the pair automatically. Blocking ends any match and hides content in both directions; unblocking does not restore that match. Communities confer no dating-photo access.

@@ -3,8 +3,11 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"fufu/backend/internal/models"
 	"fufu/backend/internal/repositories"
@@ -43,55 +46,74 @@ func (a *ChatService) Messages(ctx context.Context, actor models.Identity, resou
 	return repositories.Messages(ctx, a.DB, actor.ID, resourceID, t, id)
 }
 
-func (a *ChatService) SendMessage(ctx context.Context, actor models.Identity, resourceID string, read func() (models.SendMessageInput, error)) (string, error) {
-	if !validID(resourceID) {
-		return "", Missing
+func (a *ChatService) SendMessage(ctx context.Context, actor models.Identity, resourceID string, introduction bool, read func() (models.SendMessageInput, error)) (*models.SentMessage, error) {
+	if !validID(resourceID) || (introduction && actor.ID == resourceID) {
+		return nil, Missing
 	}
 	in, err := read()
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if err := a.screenText(in.Body); err != nil {
-		return "", err
+		return nil, err
 	}
 	if !contentOK(in.Body, 2000) || !validID(in.ClientID) {
-		return "", Bad("Send a message of 1–2,000 characters and a valid request ID.")
+		return nil, Bad("Send a message of 1–2,000 characters and a valid request ID.")
 	}
 	if err := a.limit(ctx, "messages:"+actor.ID, 60, time.Minute); err != nil {
-		return "", err
+		return nil, err
 	}
 	tx, err := a.DB.Begin(ctx)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	defer tx.Rollback(ctx)
-	other, err := repositories.OtherParticipant(ctx, tx, actor.ID, resourceID)
-	if err != nil {
-		return "", err
+	other := resourceID
+	if !introduction {
+		other, err = repositories.OtherParticipant(ctx, tx, actor.ID, resourceID)
+		if err != nil {
+			return nil, err
+		}
 	}
 	if err = repositories.LockPair(ctx, tx, actor.ID, other); err != nil {
-		return "", err
+		return nil, err
+	}
+	if introduction {
+		resourceID, err = repositories.Introduction(ctx, tx, actor.ID, other)
+		if err != nil {
+			return nil, err
+		}
 	}
 	// Recheck after taking the same participant locks used by block and unmatch.
-	status, err := repositories.WritableConversation(ctx, tx, actor.ID, resourceID, actor.SessionID)
+	phase, err := repositories.WritableConversation(ctx, tx, actor.ID, resourceID, actor.SessionID)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	if status != "active" {
-		return "", Bad("This conversation has ended and is read-only.")
+	if phase == "ended" {
+		return nil, Bad("This conversation has ended and is read-only.")
+	}
+	if phase == "waiting" {
+		id, err := repositories.PreviousMessage(ctx, tx, resourceID, actor.ID, in.ClientID, strings.TrimSpace(in.Body))
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, Bad("Wait for a reply or a like back before sending another message.")
+		}
+		if err != nil {
+			return nil, err
+		}
+		return &models.SentMessage{ID: id, MatchID: resourceID}, nil
 	}
 	id, err := repositories.InsertMessage(ctx, tx, resourceID, actor.ID, in.ClientID, strings.TrimSpace(in.Body))
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	err = repositories.NotifyMessage(ctx, tx, other, actor.ID, resourceID, id)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if err = tx.Commit(ctx); err != nil {
-		return "", err
+		return nil, err
 	}
-	return id, nil
+	return &models.SentMessage{ID: id, MatchID: resourceID}, nil
 }
 
 func (a *ChatService) ReadMessages(ctx context.Context, actor models.Identity, resourceID string, read func() (models.ReadMessagesInput, error)) error {

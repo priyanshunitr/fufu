@@ -8,7 +8,7 @@ These implementation defaults reflect the owner's 5 December clarification: fufu
 - Posts are plain text (4,000 characters), comments 1,000 characters, with one reply level. Each post belongs to one community. A post reaction is distinct from a dating like.
 - Archived communities are read-only. Suspended users cannot authenticate or interact. Blocks hide content and prevent interactions in both directions.
 - Dating requires a complete adult profile, at least one photo, and reciprocal preferences. Passed people remain excluded until the user changes the action. Unmatched pairs are not recreated automatically.
-- Direct messaging requires an active mutual match. Unmatch ends sending; reporting remains possible. No arbitrary DMs from community membership.
+- A dating like allows one introduction. A reply or mutual like unlocks chat for both participants. Ending the conversation stops sending and preserves reporting. Community membership grants no messaging rights.
 - Members may remove their own content and accounts. Deleted comments can leave a text-free tombstone to preserve replies. Deletion immediately revokes access; physical cleanup is retried by a worker.
 - Local email goes only to a local Mailpit inbox. External delivery, public beta, provider spending, and store submission remain inactive until configured.
 - Support and moderation contacts, production retention limits, and provider details must be supplied before real-user release.
@@ -22,7 +22,7 @@ These implementation defaults reflect the owner's 5 December clarification: fufu
 | Community directory | No | Yes | Yes | Yes | Yes |
 | Community posts | No | Own managed content only | Read/create; edit own | Membership still required | Assigned scope |
 | Dating profile | No | Only discoverable, reciprocally eligible targets or own profile | No extra rights | Matched profile access, subject to blocks | Report evidence only |
-| Messages | No | No | No | Own match only | Reported evidence only |
+| Messages | No | Own introductions and conversations only | No extra rights | Own match only | Reported evidence only |
 | Reports | No | Create and view own status | Same | Same | Assigned scope |
 | Roles/account sanctions | No | No | No | No | Platform/admin scope |
 

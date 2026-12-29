@@ -12,8 +12,21 @@ func NotificationPreferences(ctx context.Context, db DBTX, userID string) (json.
 	return one[json.RawMessage](db.QueryRow(ctx, query, userID))
 }
 
+// A mutual like opens chat immediately. Otherwise both senders must have
+// written, regardless of read receipts or which message page is loaded.
+const conversationPhase = `CASE WHEN m.status='ended' THEN 'ended'
+ WHEN m.mutual THEN 'open'
+ WHEN EXISTS (SELECT FROM messages WHERE match_id=m.id AND sender_id=$1) THEN
+    CASE WHEN EXISTS (SELECT FROM messages WHERE match_id=m.id AND sender_id=u.id) THEN 'open' ELSE 'waiting' END
+ WHEN EXISTS (SELECT FROM messages WHERE match_id=m.id AND sender_id=u.id) THEN 'reply'
+ ELSE 'new' END`
+
+func PreviousMessage(ctx context.Context, db DBTX, matchID, senderID, clientID, body string) (string, error) {
+	return one[string](db.QueryRow(ctx, `SELECT id FROM messages WHERE match_id=$1 AND sender_id=$2 AND client_id=$3 AND body=$4`, matchID, senderID, clientID, body))
+}
+
 func Match(ctx context.Context, db DBTX, userID, matchID string) (json.RawMessage, error) {
-	const query = `SELECT jsonb_build_object('id',m.id,'user_id',u.id,'display_name',p.display_name,'status',m.status,'created_at',m.created_at)` + matchFrom + ` WHERE m.id=$2 AND ` + matchAccess
+	const query = `SELECT jsonb_build_object('id',m.id,'user_id',u.id,'display_name',p.display_name,'status',m.status,'mutual',m.mutual,'phase',` + conversationPhase + `,'created_at',m.created_at)` + matchFrom + ` WHERE m.id=$2 AND ` + matchAccess
 	return one[json.RawMessage](db.QueryRow(ctx, query, userID, matchID))
 }
 
@@ -33,7 +46,7 @@ func OtherParticipant(ctx context.Context, db DBTX, userID, matchID string) (str
 }
 
 func WritableConversation(ctx context.Context, db DBTX, userID, matchID, sessionID string) (string, error) {
-	const query = `SELECT m.status` + matchFrom + ` WHERE m.id=$2 AND ` + matchAccess + ` AND EXISTS(SELECT 1 FROM users WHERE id=$1 AND status='active') AND EXISTS(SELECT 1 FROM sessions WHERE id=$3 AND expires_at>now())`
+	const query = `SELECT ` + conversationPhase + matchFrom + ` WHERE m.id=$2 AND ` + matchAccess + ` AND EXISTS(SELECT 1 FROM users WHERE id=$1 AND status='active') AND EXISTS(SELECT 1 FROM sessions WHERE id=$3 AND expires_at>now())`
 	return one[string](db.QueryRow(ctx, query, userID, matchID, sessionID))
 }
 

@@ -1,6 +1,8 @@
 # Conversations and account lifecycle
 
-Private text messages require an active mutual match. Joining a community grants no messaging rights. Message creation takes `body` (1–2,000 characters) and `client_id` (UUID). Identical retries return the same server message. Messages and their in-app notification are committed together; no external delivery provider is involved.
+After liking an eligible profile, send one introduction with `POST /api/v1/me/likes/{user_id}/message`. The response includes the message `id` and conversation `match_id`. A reply **or** a like back opens chat for both people. A read receipt leaves the sender waiting. A mutual match is open from the start. Replying alone does not create a mutual match. Joining a community grants no messaging rights.
+
+The inbox and conversation details include `mutual` and a viewer-specific `phase`. While an introduction is unanswered the sender sees `waiting` and the recipient sees `reply`. Both see `open` after either unlocking action. An `ended` conversation stays read-only. A like back preserves the conversation ID and messages. Message creation takes `body` (1–2,000 characters) and `client_id` (UUID). Identical retries return the same server message. The message and in-app notification are committed together.
 
 Routes (all prefixed `/api/v1`): `GET /matches/{id}`, `GET/POST /matches/{id}/messages`, `PUT /matches/{id}/read` with `message_id`, `DELETE /matches/{id}/inbox` for ended conversations, `GET/PUT /me/notification-preferences` with separate `community` and `dating` booleans. Lists use cursor pagination. The UI polls every five seconds only while the conversation is focused and the app is active, and reconnects on foregrounding.
 

@@ -13,7 +13,7 @@ const datingFrom = ` FROM dating_profiles d JOIN users u ON u.id=d.user_id JOIN 
 const datingUnblocked = `NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.actor_id=$1 AND b.target_id=u.id) OR (b.target_id=$1 AND b.actor_id=u.id))`
 const reciprocal = `d.discoverable AND me.discoverable AND d.gender=ANY(me.interested_in) AND me.gender=ANY(d.interested_in) AND date_part('year',age(u.birth_date)) BETWEEN me.min_age AND me.max_age AND date_part('year',age(mu.birth_date)) BETWEEN d.min_age AND d.max_age AND EXISTS(SELECT 1 FROM media WHERE owner_id=u.id) AND EXISTS(SELECT 1 FROM media WHERE owner_id=$1)`
 const pairMatch = `m.user_low=LEAST($1::uuid,u.id) AND m.user_high=GREATEST($1::uuid,u.id)`
-const datingVisible = `u.id<>$1 AND u.status='active' AND mu.status='active' AND ` + datingUnblocked + ` AND (EXISTS(SELECT 1 FROM matches m WHERE ` + pairMatch + ` AND m.status='active') OR (` + reciprocal + ` AND NOT EXISTS(SELECT 1 FROM matches m WHERE ` + pairMatch + ` AND m.status='ended')))`
+const datingVisible = `u.id<>$1 AND u.status='active' AND mu.status='active' AND ` + datingUnblocked + ` AND (EXISTS(SELECT 1 FROM matches m WHERE ` + pairMatch + ` AND m.status='active' AND m.mutual) OR (` + reciprocal + ` AND NOT EXISTS(SELECT 1 FROM matches m WHERE ` + pairMatch + ` AND m.status='ended')))`
 const datingJSON = `jsonb_build_object('id',u.id,'display_name',cp.display_name,'age',date_part('year',age(u.birth_date)),'bio',d.bio,'prompt',d.prompt,'intention',d.intention,'interests',cp.interests,'shared_interests',ARRAY(SELECT unnest(cp.interests) INTERSECT SELECT unnest(p.interests) FROM community_profiles p WHERE p.user_id=$1),'shared_communities',CASE WHEN d.show_communities AND me.show_communities THEN ARRAY(SELECT c.name FROM community_memberships a JOIN community_memberships b ON a.community_id=b.community_id JOIN communities c ON c.id=a.community_id WHERE a.user_id=$1 AND b.user_id=u.id AND c.status='active') ELSE ARRAY[]::text[] END,'photos',ARRAY(SELECT id FROM media WHERE owner_id=u.id ORDER BY created_at))`
 const matchAccess = `(m.user_low=$1 OR m.user_high=$1) AND u.status='active' AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.actor_id=$1 AND b.target_id=u.id) OR (b.target_id=$1 AND b.actor_id=u.id))`
 const matchFrom = ` FROM matches m JOIN users u ON u.id=CASE WHEN m.user_low=$1 THEN m.user_high ELSE m.user_low END JOIN community_profiles p ON p.user_id=u.id `
@@ -121,7 +121,7 @@ func ReciprocalLike(ctx context.Context, db DBTX, userID, targetID string) (bool
 }
 
 func CreateMatch(ctx context.Context, db DBTX, userID, targetID string) (string, error) {
-	const query = `INSERT INTO matches(user_low,user_high) VALUES(LEAST($1::uuid,$2::uuid),GREATEST($1::uuid,$2::uuid)) ON CONFLICT(user_low,user_high) DO UPDATE SET user_low=excluded.user_low WHERE matches.status='active' RETURNING id`
+	const query = `INSERT INTO matches(user_low,user_high) VALUES(LEAST($1::uuid,$2::uuid),GREATEST($1::uuid,$2::uuid)) ON CONFLICT(user_low,user_high) DO UPDATE SET mutual=true WHERE matches.status='active' RETURNING id`
 	return one[string](db.QueryRow(ctx, query, userID, targetID))
 }
 
@@ -132,7 +132,7 @@ func NotifyMatch(ctx context.Context, db DBTX, userID, targetID, matchID string)
 }
 
 func Matches(ctx context.Context, db DBTX, userID, before, beforeID string) (*models.Page, error) {
-	const query = `SELECT jsonb_build_object('id',m.id,'user_id',u.id,'display_name',p.display_name,'status',m.status,'created_at',m.created_at,'last_message',(SELECT left(ms.body,200) FROM messages ms WHERE ms.match_id=m.id ORDER BY ms.sequence DESC LIMIT 1),'unread',(SELECT count(*) FROM messages ms WHERE ms.match_id=m.id AND ms.sender_id<>$1 AND ms.sequence>COALESCE((SELECT read_sequence FROM conversation_states cs WHERE cs.match_id=m.id AND cs.user_id=$1),0)))` + matchFrom + ` WHERE ` + matchAccess + ` AND NOT EXISTS(SELECT 1 FROM conversation_states cs WHERE cs.match_id=m.id AND cs.user_id=$1 AND cs.hidden) AND (m.created_at,m.id)<($2::timestamptz,$3::uuid) ORDER BY m.created_at DESC,m.id DESC LIMIT 31`
+	const query = `SELECT jsonb_build_object('id',m.id,'user_id',u.id,'display_name',p.display_name,'status',m.status,'mutual',m.mutual,'phase',` + conversationPhase + `,'created_at',m.created_at,'last_message',(SELECT left(ms.body,200) FROM messages ms WHERE ms.match_id=m.id ORDER BY ms.sequence DESC LIMIT 1),'unread',(SELECT count(*) FROM messages ms WHERE ms.match_id=m.id AND ms.sender_id<>$1 AND ms.sequence>COALESCE((SELECT read_sequence FROM conversation_states cs WHERE cs.match_id=m.id AND cs.user_id=$1),0)))` + matchFrom + ` WHERE ` + matchAccess + ` AND NOT EXISTS(SELECT 1 FROM conversation_states cs WHERE cs.match_id=m.id AND cs.user_id=$1 AND cs.hidden) AND (m.created_at,m.id)<($2::timestamptz,$3::uuid) ORDER BY m.created_at DESC,m.id DESC LIMIT 31`
 	return page(ctx, db, query, userID, before, beforeID)
 }
 

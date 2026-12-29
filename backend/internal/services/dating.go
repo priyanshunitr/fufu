@@ -24,6 +24,35 @@ func (a *DatingService) ResetPasses(ctx context.Context, actor models.Identity) 
 	return repositories.ResetPasses(ctx, a.DB, actor.ID)
 }
 
+func (a *DatingService) Likes(ctx context.Context, actor models.Identity, filter, rawCursor string) (*models.Page, error) {
+	if filter != "sent" && filter != "received" && filter != "matches" {
+		return nil, Bad("Choose sent, received or matches.")
+	}
+	t, id, err := cursor(rawCursor)
+	if err != nil {
+		return nil, err
+	}
+	return repositories.Likes(ctx, a.DB, actor.ID, filter, t, id)
+}
+
+func (a *DatingService) UndoLike(ctx context.Context, actor models.Identity, target string) error {
+	if !validID(target) || target == actor.ID {
+		return Missing
+	}
+	tx, err := a.DB.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err = repositories.LockPair(ctx, tx, actor.ID, target); err != nil {
+		return err
+	}
+	if err = repositories.UndoLike(ctx, tx, actor.ID, target); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
 func (a *DatingService) OwnDating(ctx context.Context, actor models.Identity) (json.RawMessage, error) {
 	return repositories.DatingSettings(ctx, a.DB, actor.ID)
 }

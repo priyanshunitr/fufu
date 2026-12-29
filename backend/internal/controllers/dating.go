@@ -19,11 +19,34 @@ func (c *DatingController) InitDatingControllerRoutes(router *gin.RouterGroup) {
 	profile.PUT("", c.SaveDating())
 	profile.DELETE("/discovery", c.PauseDiscovery())
 	router.DELETE("/me/passes", c.ResetPasses())
+	router.GET("/me/likes", c.Likes())
+	router.DELETE("/me/likes/:id", c.UndoLike())
 	router.GET("/discovery", c.Discovery())
 	router.GET("/dating-profiles/:id", c.DatingProfile())
 	router.POST("/dating-actions", c.DatingAction())
 	router.GET("/matches", c.Matches())
 	router.DELETE("/matches/:id", c.Unmatch())
+}
+
+func (c *DatingController) Likes() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		data, err := c.Service.Likes(ctx.Request.Context(), who(ctx), ctx.DefaultQuery("filter", "sent"), ctx.Query("cursor"))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
+	}
+}
+
+func (c *DatingController) UndoLike() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		if err := c.Service.UndoLike(ctx.Request.Context(), who(ctx), ctx.Param("id")); err != nil {
+			fail(ctx, err)
+			return
+		}
+		ctx.Status(http.StatusNoContent)
+	}
 }
 
 func (c *DatingController) PauseDiscovery() gin.HandlerFunc {
