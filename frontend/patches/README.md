@@ -12,3 +12,10 @@ never in its persistent image cache. The patch is applied by `npm ci`/`npm insta
 
 Review these guarantees when upgrading FastImage. Do not remove the patch merely
 to resolve an install conflict. iOS native changes require verification on macOS.
+
+## Android Gradle compatibility
+
+The Android Gradle patches use explicit Groovy property assignments in
+native dependencies' build scripts. The values stay the same.
+When updating these libraries, check which fixes are included upstream and
+run the Android build with `--warning-mode=fail` to catch new Gradle deprecations.

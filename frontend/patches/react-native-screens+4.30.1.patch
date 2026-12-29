@@ -1,0 +1,51 @@
+diff --git a/node_modules/react-native-screens/android/build.gradle b/node_modules/react-native-screens/android/build.gradle
+index fb16bb0..a169f62 100644
+--- a/node_modules/react-native-screens/android/build.gradle
++++ b/node_modules/react-native-screens/android/build.gradle
+@@ -128,7 +128,7 @@
+ 
+ android {
+     compileSdkVersion safeExtGet('compileSdkVersion', rnsDefaultCompileSdkVersion)
+-    namespace "com.swmansion.rnscreens"
++    namespace = "com.swmansion.rnscreens"
+ 
+     // Used to override the NDK path/version on internal CI or by allowing
+     // users to customize the NDK path/version from their root project (e.g. for M1 support)
+@@ -136,7 +136,7 @@
+         ndkPath rootProject.ext.ndkPath
+     }
+     if (rootProject.hasProperty("ndkVersion")) {
+-        ndkVersion rootProject.ext.ndkVersion
++        ndkVersion = rootProject.ext.ndkVersion
+     }
+ 
+     defaultConfig {
+@@ -158,8 +158,8 @@
+         }
+     }
+     buildFeatures {
+-        prefab true
+-        buildConfig true
++        prefab = true
++        buildConfig = true
+     }
+     externalNativeBuild {
+         cmake {
+@@ -167,7 +167,7 @@
+         }
+     }
+     lintOptions {
+-        abortOnError false
++        abortOnError = false
+     }
+     compileOptions {
+         sourceCompatibility JavaVersion.VERSION_1_8
+@@ -213,7 +213,7 @@
+ 
+ repositories {
+     maven {
+-        url "${reactNativeRootDir}/android"
++        url = "${reactNativeRootDir}/android"
+     }
+ 
+     mavenCentral()

@@ -1,0 +1,31 @@
+diff --git a/node_modules/react-native-get-random-values/android/build.gradle b/node_modules/react-native-get-random-values/android/build.gradle
+index 077d5be..77bcfd8 100644
+--- a/node_modules/react-native-get-random-values/android/build.gradle
++++ b/node_modules/react-native-get-random-values/android/build.gradle
+@@ -24,7 +24,7 @@
+ android {
+     def agpVersion = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0].toInteger()
+     if (agpVersion >= 7) {
+-      namespace 'org.linusu'
++      namespace = 'org.linusu'
+     }
+     compileSdkVersion safeExtGet('compileSdkVersion', 30)
+     buildToolsVersion safeExtGet('buildToolsVersion', '30.0.3')
+@@ -36,7 +36,7 @@
+         versionName "1.0"
+     }
+     lintOptions {
+-        abortOnError false
++        abortOnError = false
+     }
+ }
+ 
+@@ -45,7 +45,7 @@
+     google()
+     maven {
+         // All of React Native (JS, Obj-C sources, Android binaries) is installed from npm
+-        url "$rootDir/../node_modules/react-native/android"
++        url = "$rootDir/../node_modules/react-native/android"
+     }
+ }
+ 

@@ -19,7 +19,13 @@ buildscript {
 }
 
 
-allprojects { repositories { google(); mavenCentral(); maven { url "https://www.jitpack.io" } } }
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = "https://www.jitpack.io" }
+    }
+}
 // Bound native compilation on Windows and keep object paths within Ninja's limit.
 subprojects { subproject ->
  ['com.android.application', 'com.android.library'].each { pluginId ->

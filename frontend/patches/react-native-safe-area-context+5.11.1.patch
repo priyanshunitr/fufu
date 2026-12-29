@@ -1,0 +1,43 @@
+diff --git a/node_modules/react-native-safe-area-context/android/build.gradle b/node_modules/react-native-safe-area-context/android/build.gradle
+index f7007a6..64b114a 100644
+--- a/node_modules/react-native-safe-area-context/android/build.gradle
++++ b/node_modules/react-native-safe-area-context/android/build.gradle
+@@ -57,9 +57,9 @@
+ android {
+     def agpVersion = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION
+     if (agpVersion.tokenize('.')[0].toInteger() >= 7) {
+-        namespace "com.th3rdwave.safeareacontext"
++        namespace = "com.th3rdwave.safeareacontext"
+         buildFeatures {
+-            buildConfig true
++            buildConfig = true
+         }
+     }
+ 
+@@ -71,7 +71,7 @@
+         ndkPath rootProject.ext.ndkPath
+     }
+     if (rootProject.hasProperty("ndkVersion")) {
+-        ndkVersion rootProject.ext.ndkVersion
++        ndkVersion = rootProject.ext.ndkVersion
+     }
+ 
+     defaultConfig {
+@@ -87,7 +87,7 @@
+     }
+ 
+     lintOptions{
+-        abortOnError false
++        abortOnError = false
+     }
+ 
+     packagingOptions {
+@@ -122,7 +122,7 @@
+     google()
+     maven {
+         // All of React Native (JS, Obj-C sources, Android binaries) is installed from npm
+-        url "$rootDir/../node_modules/react-native/android"
++        url = "$rootDir/../node_modules/react-native/android"
+     }
+     mavenCentral()
+ }

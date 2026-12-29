@@ -1,5 +1,4 @@
 apply plugin: "com.android.application"
-apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
 react {
@@ -11,14 +10,14 @@ react {
 def signingNames = ['FUFU_ANDROID_KEYSTORE', 'FUFU_ANDROID_KEY_ALIAS', 'FUFU_ANDROID_STORE_PASSWORD', 'FUFU_ANDROID_KEY_PASSWORD']
 def signingReady = signingNames.every { System.getenv(it) }
 android {
- ndkVersion rootProject.ext.ndkVersion
- buildToolsVersion rootProject.ext.buildToolsVersion
- compileSdk rootProject.ext.compileSdkVersion
- namespace 'com.priyanshunitr.fufu'
+ ndkVersion = rootProject.ext.ndkVersion
+ buildToolsVersion = rootProject.ext.buildToolsVersion
+ compileSdk = rootProject.ext.compileSdkVersion
+ namespace = 'com.priyanshunitr.fufu'
  defaultConfig {
   applicationId 'com.priyanshunitr.fufu'
-  minSdkVersion rootProject.ext.minSdkVersion
-  targetSdkVersion rootProject.ext.targetSdkVersion
+  minSdk = rootProject.ext.minSdkVersion
+  targetSdk = rootProject.ext.targetSdkVersion
   versionCode 4
   versionName "1.0.3"
   buildConfigField "boolean", "USE_METRO", "false"
@@ -40,16 +39,16 @@ android {
   }
  }
  buildTypes {
-  debug { signingConfig signingConfigs.debug }
+  debug { signingConfig = signingConfigs.debug }
   metroDebug {
    initWith debug
    matchingFallbacks = ['debug']
    buildConfigField "boolean", "USE_METRO", "true"
   }
   release {
-   signingConfig signingConfigs.fufuRelease
+   signingConfig = signingConfigs.fufuRelease
    minifyEnabled true
-   shrinkResources true
+   shrinkResources = true
    proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
   }
  }

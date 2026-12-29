@@ -1,0 +1,13 @@
+diff --git a/node_modules/@react-native-vector-icons/ionicons/android/build.gradle b/node_modules/@react-native-vector-icons/ionicons/android/build.gradle
+index ad0790d..2812277 100644
+--- a/node_modules/@react-native-vector-icons/ionicons/android/build.gradle
++++ b/node_modules/@react-native-vector-icons/ionicons/android/build.gradle
+@@ -23,7 +23,7 @@
+ }
+ 
+ android {
+-  namespace "com.reactnativevectoricons.ionicons"
++  namespace = "com.reactnativevectoricons.ionicons"
+ 
+   compileSdk safeExtGet('compileSdkVersion', 34)
+ 
