@@ -74,7 +74,7 @@ func (c *DatingController) SaveDating() gin.HandlerFunc {
 
 func (c *DatingController) Discovery() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		data, err := c.Service.Discovery(ctx.Request.Context(), who(ctx))
+		data, err := c.Service.Discovery(ctx.Request.Context(), who(ctx), ctx.Query("cursor"))
 		if err != nil {
 			fail(ctx, err)
 			return

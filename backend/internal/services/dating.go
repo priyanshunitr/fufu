@@ -69,8 +69,11 @@ func (a *DatingService) SaveDating(ctx context.Context, actor models.Identity, i
 	return tx.Commit(ctx)
 }
 
-func (a *DatingService) Discovery(ctx context.Context, actor models.Identity) (*models.Page, error) {
-	return repositories.Discovery(ctx, a.DB, actor.ID)
+func (a *DatingService) Discovery(ctx context.Context, actor models.Identity, after string) (*models.Page, error) {
+	if after != "" && !validID(after) {
+		return nil, Bad("Invalid discovery cursor.")
+	}
+	return repositories.Discovery(ctx, a.DB, actor.ID, after)
 }
 
 func (a *DatingService) DatingProfile(ctx context.Context, actor models.Identity, resourceID string) (json.RawMessage, error) {

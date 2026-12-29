@@ -63,9 +63,35 @@ func SaveDatingSettings(ctx context.Context, db DBTX, userID, bio, prompt, gende
 	return err
 }
 
-func Discovery(ctx context.Context, db DBTX, userID string) (*models.Page, error) {
-	const query = `SELECT ` + datingJSON + datingFrom + ` WHERE ` + datingVisible + ` AND ` + reciprocal + ` AND NOT EXISTS(SELECT 1 FROM dating_actions WHERE actor_id=$1 AND target_id=u.id) AND NOT EXISTS(SELECT 1 FROM matches m WHERE ` + pairMatch + `) ORDER BY (d.intention=me.intention) DESC,(SELECT count(*) FROM unnest(cp.interests) i WHERE i=ANY((SELECT p.interests FROM community_profiles p WHERE p.user_id=$1)::text[])) DESC,u.created_at DESC,u.id LIMIT 20`
-	return list(ctx, db, query, userID)
+func Discovery(ctx context.Context, db DBTX, userID, after string) (*models.Page, error) {
+	// Use the last card's ID to reconstruct the ranking without exposing account
+	// timestamps. The sort boundary still works after a like or pass removes it.
+	const rank = `ROW(d.intention<>me.intention,
+		-(SELECT count(*) FROM unnest(cp.interests) i WHERE i=ANY((SELECT p.interests FROM community_profiles p WHERE p.user_id=$1)::text[])),
+		-extract(epoch FROM u.created_at), u.id)`
+	const query = `WITH boundary AS (SELECT ` + rank + ` AS position` + datingFrom + `
+		WHERE u.id=NULLIF($2,'')::uuid AND ` + datingVisible + `)
+		SELECT ` + datingJSON + datingFrom + ` LEFT JOIN boundary ON true
+		WHERE ` + datingVisible + ` AND ` + reciprocal + `
+		AND NOT EXISTS(SELECT 1 FROM dating_actions WHERE actor_id=$1 AND target_id=u.id)
+		AND NOT EXISTS(SELECT 1 FROM matches m WHERE ` + pairMatch + `)
+		AND (boundary.position IS NULL OR ` + rank + ` > boundary.position)
+		ORDER BY ` + rank + ` LIMIT 21`
+	result, err := list(ctx, db, query, userID, after)
+	if err != nil {
+		return nil, err
+	}
+	if len(result.Items) > 20 {
+		result.Items = result.Items[:20]
+		var last struct {
+			ID string `json:"id"`
+		}
+		if err := json.Unmarshal(result.Items[19], &last); err != nil {
+			return nil, err
+		}
+		result.NextCursor = &last.ID
+	}
+	return result, nil
 }
 
 func DatingProfile(ctx context.Context, db DBTX, userID, targetID string) (json.RawMessage, error) {
