@@ -8,7 +8,7 @@ See [plan.md](plan.md), [phase progress](docs/progress.md), [product rules](docs
 
 ## Run locally
 
-Requirements: Node.js 24, Go 1.26.11+, a Neon PostgreSQL database, and Docker Desktop for the local email inbox and optional isolated database tests.
+Requirements: Node.js 24, Go 1.26.12+, a Neon PostgreSQL database, and Docker Desktop for the local email inbox and optional isolated database tests.
 
 From the repository root, copy the backend configuration **only on first setup**:
 
@@ -100,7 +100,7 @@ Create the test database once. Without `TEST_DATABASE_URL`, database integration
 For a Linux race check on Windows without a C compiler, from the repository root:
 
 ```powershell
-docker run --rm --network fufu_default -v "${PWD}/backend:/src" -v fufu_go_test_cache:/go/pkg/mod -w /src -e TEST_DATABASE_URL=postgres://fufu:fufu_dev_only@postgres:5432/fufu_test?sslmode=disable golang:1.26.11-bookworm go test -race ./...
+docker run --rm --network fufu_default -v "${PWD}/backend:/src" -v fufu_go_test_cache:/go/pkg/mod -w /src -e TEST_DATABASE_URL=postgres://fufu:fufu_dev_only@postgres:5432/fufu_test?sslmode=disable golang:1.26.12-bookworm go test -race ./...
 ```
 
 The frontend applies a documented FastImage patch to keep authenticated photos out of persistent caches; see `frontend/patches/README.md`.
