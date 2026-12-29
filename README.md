@@ -95,6 +95,8 @@ npm test
 npm run build:web
 ```
 
+With Google Chrome installed, run `npm run test:web` from `frontend/` to exercise Discover gestures, save retries, profile details and browser history. The tests start a separate Vite server and mock API and photo requests.
+
 Create the test database once. Without `TEST_DATABASE_URL`, database integration tests explicitly skip. Tests create isolated schemas, cover migrations, access rules, concurrent matching and messaging, moderation and deletion, and clean up their schemas afterward. CI runs the suite with PostgreSQL and Go's race detector. If testing against a separate Neon test database, use a **direct** connection URL because schema isolation relies on session settings. Native JavaScript exports are not physical-device QA.
 
 For a Linux race check on Windows without a C compiler, from the repository root:
