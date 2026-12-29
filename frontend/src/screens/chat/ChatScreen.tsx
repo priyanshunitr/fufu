@@ -97,9 +97,11 @@ export default function Chat() {
         <View style={styles.header}>
           <IconButton
             icon="chevron-back"
-            label="Back to chats"
+            label="Back"
             color={c.primary}
-            onPress={() => router.replace("/chats")}
+            onPress={() =>
+              router.canGoBack() ? router.back() : router.replace("/chats")
+            }
           />
           <Pressable
             accessibilityRole="button"
@@ -147,7 +149,9 @@ export default function Chat() {
             <View style={styles.history}>
               <Text style={styles.matchDate}>
                 {chat.match
-                  ? "You matched on " +
+                  ? (chat.match.mutual === false
+                      ? "Conversation started on "
+                      : "You matched on ") +
                     new Date(chat.match.created_at).toLocaleDateString(
                       undefined,
                       { month: "long", day: "numeric" },
@@ -162,9 +166,9 @@ export default function Chat() {
                   onPress={chat.more}
                 />
               )}
-              {!chat.items.length && !chat.loading && (
+              {!chat.items.length && chat.match?.status === "active" && (
                 <Text style={styles.matchDate}>
-                  Say hello. Ask about something you have in common.
+                  You matched! Send a message to start chatting.
                 </Text>
               )}
             </View>
@@ -195,8 +199,20 @@ export default function Chat() {
             </View>
           )}
         />
-        {chat.match?.status === "active" ? (
+        {chat.match?.phase === "waiting" ? (
           <View style={styles.composerWrap}>
+            <Text accessibilityLiveRegion="polite" style={styles.matchDate}>
+              Introduction sent. You can send more once they reply or like you
+              back.
+            </Text>
+          </View>
+        ) : chat.match?.status === "active" ? (
+          <View style={styles.composerWrap}>
+            {chat.match.phase === "reply" && (
+              <Text style={styles.matchDate}>
+                Reply or like them back to open this chat for both of you.
+              </Text>
+            )}
             {failed && (
               <Notice text="Message not confirmed. Tap send to retry." error />
             )}
@@ -284,7 +300,9 @@ export default function Chat() {
             {chat.match?.status === "active" && (
               <MenuRow
                 icon="heart-dislike-outline"
-                title="Unmatch"
+                title={
+                  chat.match.mutual === false ? "End conversation" : "Unmatch"
+                }
                 danger
                 onPress={() => setEnding(true)}
               />
@@ -295,7 +313,15 @@ export default function Chat() {
                   This ends messaging for both people. This connection cannot be
                   restored.
                 </Text>
-                <Button title="Confirm unmatch" busy={busy} onPress={unmatch} />
+                <Button
+                  title={
+                    chat.match?.mutual === false
+                      ? "End conversation for both"
+                      : "Confirm unmatch"
+                  }
+                  busy={busy}
+                  onPress={unmatch}
+                />
                 <Button
                   title="Keep connection"
                   secondary

@@ -26,7 +26,9 @@ export default function Chats() {
   const items = matches.items.filter((m) =>
     m.display_name.toLowerCase().includes(search.toLowerCase()),
   );
-  const active = matches.items.filter((m) => m.status === "active");
+  const active = matches.items.filter(
+    (m) => m.status === "active" && m.mutual !== false,
+  );
   return (
     <Screen
       title="Chats"
@@ -118,7 +120,11 @@ export default function Chats() {
             >
               {m.status !== "active"
                 ? "Connection ended"
-                : m.last_message || "You matched. Make the first move."}
+                : m.phase === "waiting"
+                  ? "Waiting for a reply or a like back"
+                  : m.phase === "reply"
+                    ? "Introduction · " + m.last_message
+                    : m.last_message || "You matched. Make the first move."}
             </Text>
           </View>
           {!!m.unread && (

@@ -1,10 +1,11 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import Discover from "./discover";
 import Communities from "./communities";
+import Likes from "./likes";
 import Chats from "./chats";
 import Profile from "./profile";
 const Tabs = createBottomTabNavigator();
-const components = { discover: Discover, communities: Communities, chats: Chats, profile: Profile };
+const components = { discover: Discover, communities: Communities, likes: Likes, chats: Chats, profile: Profile };
 import { Redirect } from "../../navigation";
 import { Platform, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons/static";
@@ -37,6 +38,12 @@ export default function TabNavigator() {
       title: "Explore",
       icon: "grid",
       outline: "grid-outline",
+    },
+    {
+      name: "likes",
+      title: "Likes",
+      icon: "heart",
+      outline: "heart-outline",
     },
     {
       name: "chats",

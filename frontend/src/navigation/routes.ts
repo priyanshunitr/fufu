@@ -1,6 +1,7 @@
 export const tabNames = [
   "discover",
   "communities",
+  "likes",
   "chats",
   "profile",
 ] as const;

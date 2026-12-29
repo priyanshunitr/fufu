@@ -9,8 +9,9 @@ export default function Rules() {
       <Card>
         <Body>18+ only. Be honest about your age and identity.</Body>
         <Body>
-          Respect consent. Joining a community is not romantic interest. Private
-          dating conversations require a mutual match.
+          Respect consent. Joining a community is not romantic interest. After
+          liking someone, you can send one introduction. Wait for a reply or a
+          like back before sending more.
         </Body>
         <Body>
           Keep discussions respectful. Harassment, hate, sexual exploitation,

@@ -47,6 +47,7 @@ const linking: LinkingOptions<RootParams> = {
         screens: {
           discover: "discover",
           communities: "communities",
+          likes: "likes",
           chats: "chats",
           profile: "profile",
         },

@@ -21,7 +21,16 @@ export type DatingProfile = {
   shared_communities: string[];
   photos: string[];
 };
+export type LikeProfile = {
+  id: string;
+  display_name: string;
+  age: number;
+  photo_id: string | null;
+  conversation_id: string | null;
+};
 export type Match = {
+  mutual: boolean;
+  phase: "new" | "waiting" | "reply" | "open" | "ended";
   id: string;
   user_id: string;
   display_name: string;
