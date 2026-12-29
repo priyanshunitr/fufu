@@ -11,15 +11,12 @@ type Database interface {
 	Ping(context.Context) error
 }
 
-func NewHandler(db Database, allowedOrigins []string, api ...http.Handler) http.Handler {
-	mux := http.NewServeMux()
-	if len(api) > 0 {
-		mux.Handle("/api/v1/", api[0])
-	}
-	mux.HandleFunc("GET /health/live", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
-	})
-	mux.HandleFunc("GET /health/ready", func(w http.ResponseWriter, r *http.Request) {
+func Live(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func Ready(db Database) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
 		if err := db.Ping(ctx); err != nil {
@@ -31,8 +28,10 @@ func NewHandler(db Database, allowedOrigins []string, api ...http.Handler) http.
 		writeJSON(w, http.StatusOK, map[string]string{
 			"status": "ok", "database": "connected",
 		})
-	})
+	}
+}
 
+func WithCORS(allowedOrigins []string, next http.Handler) http.Handler {
 	origins := make(map[string]bool, len(allowedOrigins))
 	for _, origin := range allowedOrigins {
 		origins[origin] = true
@@ -55,7 +54,7 @@ func NewHandler(db Database, allowedOrigins []string, api ...http.Handler) http.
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		mux.ServeHTTP(w, r)
+		next.ServeHTTP(w, r)
 	})
 }
 

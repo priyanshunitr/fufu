@@ -3,116 +3,168 @@ package controllers
 import (
 	"net/http"
 
+	"github.com/gin-gonic/gin"
+
 	"fufu/backend/internal/models"
+	"fufu/backend/internal/services"
 )
 
-func (c *Controller) Communities(w http.ResponseWriter, r *http.Request) error {
-	data, err := c.service.Communities(r.Context(), who(r))
-	if err != nil {
-		return err
-	}
-	write(w, 200, data)
-	return nil
+type CommunityController struct {
+	Service *services.CommunityService
 }
 
-func (c *Controller) Community(w http.ResponseWriter, r *http.Request) error {
-	data, err := c.service.Community(r.Context(), who(r), r.PathValue("id"))
-	if err != nil {
-		return err
-	}
-	write(w, 200, data)
-	return nil
+func (c *CommunityController) InitCommunityControllerRoutes(router *gin.RouterGroup) {
+	communities := router.Group("/communities")
+	communities.GET("", c.Communities())
+	communities.GET("/:id", c.Community())
+	communities.PUT("/:id/membership", c.Join())
+	communities.DELETE("/:id/membership", c.Leave())
+	communities.GET("/:id/posts", c.CommunityPosts())
+	communities.POST("/:id/posts", c.CreatePost())
+
+	router.GET("/feed", c.Feed())
+	router.GET("/me/posts", c.OwnPosts())
+	post := router.Group("/posts/:id")
+	post.GET("", c.Post())
+	post.PATCH("", c.EditPost())
+	post.DELETE("", c.DeletePost())
+	post.PUT("/reaction", c.React())
+	post.DELETE("/reaction", c.Unreact())
 }
 
-func (c *Controller) Join(w http.ResponseWriter, r *http.Request) error {
-	if err := c.service.Join(r.Context(), who(r), r.PathValue("id")); err != nil {
-		return err
+func (c *CommunityController) Communities() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		data, err := c.Service.Communities(ctx.Request.Context(), who(ctx))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
 	}
-	w.WriteHeader(204)
-	return nil
 }
 
-func (c *Controller) Leave(w http.ResponseWriter, r *http.Request) error {
-	if err := c.service.Leave(r.Context(), who(r), r.PathValue("id")); err != nil {
-		return err
+func (c *CommunityController) Community() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		data, err := c.Service.Community(ctx.Request.Context(), who(ctx), ctx.Param("id"))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
 	}
-	w.WriteHeader(204)
-	return nil
 }
 
-func (c *Controller) Feed(w http.ResponseWriter, r *http.Request) error {
-	data, err := c.service.Feed(r.Context(), who(r), r.URL.Query().Get("cursor"), r.URL.Query().Get("community_id"))
-	if err != nil {
-		return err
+func (c *CommunityController) Join() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		if err := c.Service.Join(ctx.Request.Context(), who(ctx), ctx.Param("id")); err != nil {
+			fail(ctx, err)
+			return
+		}
+		ctx.Status(http.StatusNoContent)
 	}
-	write(w, 200, data)
-	return nil
 }
 
-func (c *Controller) CommunityPosts(w http.ResponseWriter, r *http.Request) error {
-	data, err := c.service.CommunityPosts(r.Context(), who(r), r.PathValue("id"), r.URL.Query().Get("cursor"))
-	if err != nil {
-		return err
+func (c *CommunityController) Leave() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		if err := c.Service.Leave(ctx.Request.Context(), who(ctx), ctx.Param("id")); err != nil {
+			fail(ctx, err)
+			return
+		}
+		ctx.Status(http.StatusNoContent)
 	}
-	write(w, 200, data)
-	return nil
 }
 
-func (c *Controller) Post(w http.ResponseWriter, r *http.Request) error {
-	data, err := c.service.Post(r.Context(), who(r), r.PathValue("id"))
-	if err != nil {
-		return err
+func (c *CommunityController) Feed() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		data, err := c.Service.Feed(ctx.Request.Context(), who(ctx), ctx.Query("cursor"), ctx.Query("community_id"))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
 	}
-	write(w, 200, data)
-	return nil
 }
 
-func (c *Controller) OwnPosts(w http.ResponseWriter, r *http.Request) error {
-	data, err := c.service.OwnPosts(r.Context(), who(r), r.URL.Query().Get("cursor"))
-	if err != nil {
-		return err
+func (c *CommunityController) CommunityPosts() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		data, err := c.Service.CommunityPosts(ctx.Request.Context(), who(ctx), ctx.Param("id"), ctx.Query("cursor"))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
 	}
-	write(w, 200, data)
-	return nil
 }
 
-func (c *Controller) CreatePost(w http.ResponseWriter, r *http.Request) error {
-	id, err := c.service.CreatePost(r.Context(), who(r), r.PathValue("id"), jsonBody[models.CreatePostInput](w, r))
-	if err != nil {
-		return err
+func (c *CommunityController) Post() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		data, err := c.Service.Post(ctx.Request.Context(), who(ctx), ctx.Param("id"))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
 	}
-	write(w, 201, map[string]string{"id": id})
-	return nil
 }
 
-func (c *Controller) EditPost(w http.ResponseWriter, r *http.Request) error {
-	if err := c.service.EditPost(r.Context(), who(r), r.PathValue("id"), jsonBody[models.EditPostInput](w, r)); err != nil {
-		return err
+func (c *CommunityController) OwnPosts() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		data, err := c.Service.OwnPosts(ctx.Request.Context(), who(ctx), ctx.Query("cursor"))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
 	}
-	w.WriteHeader(204)
-	return nil
 }
 
-func (c *Controller) DeletePost(w http.ResponseWriter, r *http.Request) error {
-	if err := c.service.DeletePost(r.Context(), who(r), r.PathValue("id")); err != nil {
-		return err
+func (c *CommunityController) CreatePost() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		id, err := c.Service.CreatePost(ctx.Request.Context(), who(ctx), ctx.Param("id"), jsonBody[models.CreatePostInput](ctx))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusCreated, gin.H{"id": id})
 	}
-	w.WriteHeader(204)
-	return nil
 }
 
-func (c *Controller) React(w http.ResponseWriter, r *http.Request) error {
-	if err := c.service.React(r.Context(), who(r), r.PathValue("id")); err != nil {
-		return err
+func (c *CommunityController) EditPost() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		if err := c.Service.EditPost(ctx.Request.Context(), who(ctx), ctx.Param("id"), jsonBody[models.EditPostInput](ctx)); err != nil {
+			fail(ctx, err)
+			return
+		}
+		ctx.Status(http.StatusNoContent)
 	}
-	w.WriteHeader(204)
-	return nil
 }
 
-func (c *Controller) Unreact(w http.ResponseWriter, r *http.Request) error {
-	if err := c.service.Unreact(r.Context(), who(r), r.PathValue("id")); err != nil {
-		return err
+func (c *CommunityController) DeletePost() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		if err := c.Service.DeletePost(ctx.Request.Context(), who(ctx), ctx.Param("id")); err != nil {
+			fail(ctx, err)
+			return
+		}
+		ctx.Status(http.StatusNoContent)
 	}
-	w.WriteHeader(204)
-	return nil
+}
+
+func (c *CommunityController) React() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		if err := c.Service.React(ctx.Request.Context(), who(ctx), ctx.Param("id")); err != nil {
+			fail(ctx, err)
+			return
+		}
+		ctx.Status(http.StatusNoContent)
+	}
+}
+
+func (c *CommunityController) Unreact() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		if err := c.Service.Unreact(ctx.Request.Context(), who(ctx), ctx.Param("id")); err != nil {
+			fail(ctx, err)
+			return
+		}
+		ctx.Status(http.StatusNoContent)
+	}
 }

@@ -9,8 +9,13 @@ import (
 	"fufu/backend/internal/repositories"
 )
 
-func (a *Service) Comments(ctx context.Context, actor models.Identity, resourceID string, rawCursor string) (*models.Page, error) {
-	if err := a.visiblePostID(ctx, actor, resourceID, false); err != nil {
+type CommentService struct {
+	*dependencies
+	community *CommunityService
+}
+
+func (a *CommentService) Comments(ctx context.Context, actor models.Identity, resourceID string, rawCursor string) (*models.Page, error) {
+	if err := a.community.visiblePostID(ctx, actor, resourceID, false); err != nil {
 		return nil, err
 	}
 	t, id, err := cursor(rawCursor)
@@ -20,7 +25,7 @@ func (a *Service) Comments(ctx context.Context, actor models.Identity, resourceI
 	return repositories.Comments(ctx, a.DB, actor.ID, resourceID, t, id)
 }
 
-func (a *Service) OwnComments(ctx context.Context, actor models.Identity, rawCursor string) (*models.Page, error) {
+func (a *CommentService) OwnComments(ctx context.Context, actor models.Identity, rawCursor string) (*models.Page, error) {
 	t, id, err := cursor(rawCursor)
 	if err != nil {
 		return nil, err
@@ -28,8 +33,8 @@ func (a *Service) OwnComments(ctx context.Context, actor models.Identity, rawCur
 	return repositories.OwnComments(ctx, a.DB, actor.ID, t, id)
 }
 
-func (a *Service) CreateComment(ctx context.Context, actor models.Identity, resourceID string, read func() (models.CreateCommentInput, error)) (string, error) {
-	if err := a.visiblePostID(ctx, actor, resourceID, true); err != nil {
+func (a *CommentService) CreateComment(ctx context.Context, actor models.Identity, resourceID string, read func() (models.CreateCommentInput, error)) (string, error) {
+	if err := a.community.visiblePostID(ctx, actor, resourceID, true); err != nil {
 		return "", err
 	}
 	if err := a.limit(ctx, "comments:"+actor.ID, 60, time.Hour); err != nil {
@@ -75,7 +80,7 @@ func (a *Service) CreateComment(ctx context.Context, actor models.Identity, reso
 	return id, nil
 }
 
-func (a *Service) EditComment(ctx context.Context, actor models.Identity, resourceID string, read func() (models.EditCommentInput, error)) error {
+func (a *CommentService) EditComment(ctx context.Context, actor models.Identity, resourceID string, read func() (models.EditCommentInput, error)) error {
 	if !validID(resourceID) {
 		return Missing
 	}
@@ -99,7 +104,7 @@ func (a *Service) EditComment(ctx context.Context, actor models.Identity, resour
 	return nil
 }
 
-func (a *Service) DeleteComment(ctx context.Context, actor models.Identity, resourceID string) error {
+func (a *CommentService) DeleteComment(ctx context.Context, actor models.Identity, resourceID string) error {
 	if !validID(resourceID) {
 		return Missing
 	}
@@ -113,7 +118,7 @@ func (a *Service) DeleteComment(ctx context.Context, actor models.Identity, reso
 	return nil
 }
 
-func (a *Service) Notifications(ctx context.Context, actor models.Identity, rawCursor string) (*models.Page, error) {
+func (a *CommentService) Notifications(ctx context.Context, actor models.Identity, rawCursor string) (*models.Page, error) {
 	t, id, err := cursor(rawCursor)
 	if err != nil {
 		return nil, err
@@ -121,7 +126,7 @@ func (a *Service) Notifications(ctx context.Context, actor models.Identity, rawC
 	return repositories.Notifications(ctx, a.DB, actor.ID, t, id)
 }
 
-func (a *Service) ReadNotification(ctx context.Context, actor models.Identity, resourceID string) error {
+func (a *CommentService) ReadNotification(ctx context.Context, actor models.Identity, resourceID string) error {
 	if !validID(resourceID) {
 		return Missing
 	}

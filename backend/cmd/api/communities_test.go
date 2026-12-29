@@ -1,4 +1,4 @@
-package app
+package main
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func communityID(t *testing.T, a *App, slug string) string {
+func communityID(t *testing.T, a *testAPI, slug string) string {
 	t.Helper()
 	var id string
 	if err := a.DB.QueryRow(context.Background(), `SELECT id FROM communities WHERE slug=$1`, slug).Scan(&id); err != nil {
@@ -15,15 +15,15 @@ func communityID(t *testing.T, a *App, slug string) string {
 	}
 	return id
 }
-func joinCommunity(t *testing.T, a *App, session, id string) {
+func joinCommunity(t *testing.T, a *testAPI, session, id string) {
 	t.Helper()
 	expect(t, request(t, a, "PUT", "/api/v1/communities/"+id+"/membership", session, nil), 204)
 }
-func newPost(t *testing.T, a *App, session, community string) string {
+func newPost(t *testing.T, a *testAPI, session, community string) string {
 	t.Helper()
 	return expect(t, request(t, a, "POST", "/api/v1/communities/"+community+"/posts", session, map[string]string{"body": "Local test discussion", "title": "Test", "client_id": "11111111-1111-4111-8111-111111111111"}), 201)["id"].(string)
 }
-func items(t *testing.T, a *App, path, session string) []any {
+func items(t *testing.T, a *testAPI, path, session string) []any {
 	t.Helper()
 	return expect(t, request(t, a, "GET", "/api/v1"+path, session, nil), 200)["items"].([]any)
 }

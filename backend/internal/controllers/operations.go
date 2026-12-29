@@ -2,22 +2,40 @@ package controllers
 
 import (
 	"net/http"
+
+	"github.com/gin-gonic/gin"
+
+	"fufu/backend/internal/services"
 )
 
-func (c *Controller) Overview(w http.ResponseWriter, r *http.Request) error {
-	data, err := c.service.Overview(r.Context(), who(r))
-	if err != nil {
-		return err
-	}
-	write(w, 200, data)
-	return nil
+type OperationsController struct {
+	Service *services.OperationsService
 }
 
-func (c *Controller) ModerationActions(w http.ResponseWriter, r *http.Request) error {
-	data, err := c.service.ModerationActions(r.Context(), who(r))
-	if err != nil {
-		return err
+func (c *OperationsController) InitOperationsControllerRoutes(router *gin.RouterGroup) {
+	admin := router.Group("/admin")
+	admin.GET("/overview", c.Overview())
+	admin.GET("/actions", c.ModerationActions())
+}
+
+func (c *OperationsController) Overview() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		data, err := c.Service.Overview(ctx.Request.Context(), who(ctx))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
 	}
-	write(w, 200, data)
-	return nil
+}
+
+func (c *OperationsController) ModerationActions() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		data, err := c.Service.ModerationActions(ctx.Request.Context(), who(ctx))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
+	}
 }

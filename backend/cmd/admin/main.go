@@ -5,9 +5,9 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"fufu/backend/internal/app"
 	"fufu/backend/internal/config"
 	"fufu/backend/internal/database"
+	"fufu/backend/internal/services"
 	"github.com/joho/godotenv"
 	"github.com/pquerna/otp/totp"
 	"log"
@@ -41,7 +41,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	encrypted, err := app.EncryptSecret(cfg.AuthSecret, key.Secret())
+	encrypted, err := services.EncryptSecret(cfg.AuthSecret, key.Secret())
 	if err != nil {
 		log.Fatal(err)
 	}

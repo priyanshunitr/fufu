@@ -5,13 +5,23 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"fufu/backend/internal/media"
 	"fufu/backend/internal/repositories"
 )
 
+type CleanupService struct {
+	*dependencies
+}
+
+// NewCleanupService lets the worker start without creating the HTTP application.
+func NewCleanupService(db *pgxpool.Pool, store media.Store) *CleanupService {
+	return &CleanupService{dependencies: &dependencies{DB: db, Options: Options{MediaStore: store}}}
+}
+
 // Cleanup is retryable: failed file removal rolls back the job, already removed files are safe.
-func (a *Service) Cleanup(ctx context.Context) error {
+func (a *CleanupService) Cleanup(ctx context.Context) error {
 	if err := a.CleanupAccounts(ctx); err != nil {
 		return err
 	}
@@ -19,7 +29,7 @@ func (a *Service) Cleanup(ctx context.Context) error {
 }
 
 // CleanupAccounts runs frequently so deletion and retention do not wait for a storage scan.
-func (a *Service) CleanupAccounts(ctx context.Context) error {
+func (a *CleanupService) CleanupAccounts(ctx context.Context) error {
 	for i := 0; i < 50; i++ {
 		done, err := a.purgeOne(ctx)
 		if err != nil {
@@ -36,7 +46,7 @@ func (a *Service) CleanupAccounts(ctx context.Context) error {
 }
 
 // CleanupOrphanMedia scans only the app's prefix. Remote providers have listing quotas.
-func (a *Service) CleanupOrphanMedia(ctx context.Context) error {
+func (a *CleanupService) CleanupOrphanMedia(ctx context.Context) error {
 	return a.Options.MediaStore.List(ctx, func(object media.Object) error {
 		if time.Since(object.Modified) < 24*time.Hour {
 			return nil
@@ -52,7 +62,7 @@ func (a *Service) CleanupOrphanMedia(ctx context.Context) error {
 	})
 }
 
-func (a *Service) purgeOne(ctx context.Context) (bool, error) {
+func (a *CleanupService) purgeOne(ctx context.Context) (bool, error) {
 	tx, err := a.DB.Begin(ctx)
 	if err != nil {
 		return false, err

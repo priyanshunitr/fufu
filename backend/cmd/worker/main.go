@@ -3,18 +3,20 @@ package main
 import (
 	"context"
 	"flag"
-	"fufu/backend/internal/app"
-	"fufu/backend/internal/config"
-	"fufu/backend/internal/database"
-	"fufu/backend/internal/media"
-	"fufu/backend/migrations"
-	"github.com/joho/godotenv"
 	"log/slog"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"syscall"
 	"time"
+
+	"github.com/joho/godotenv"
+
+	"fufu/backend/internal/config"
+	"fufu/backend/internal/database"
+	"fufu/backend/internal/media"
+	"fufu/backend/internal/services"
+	"fufu/backend/migrations"
 )
 
 func main() {
@@ -45,7 +47,7 @@ func main() {
 		slog.Error("Media storage unavailable", "error", err)
 		os.Exit(1)
 	}
-	service := app.New(db, app.Options{MediaDir: cfg.MediaDir, MediaStore: store})
+	service := services.NewCleanupService(db, store)
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
 	var nextOrphanScan time.Time

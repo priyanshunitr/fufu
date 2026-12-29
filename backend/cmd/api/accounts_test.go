@@ -1,11 +1,14 @@
-package app
+package main
 
 import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fufu/backend/internal/services"
 	"fufu/backend/internal/testdb"
 	"fufu/backend/migrations"
+	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/pquerna/otp/totp"
 	"image"
 	"image/jpeg"
@@ -18,6 +21,23 @@ import (
 	"time"
 )
 
+// Keep access to the route table and cleanup jobs in tests only.
+type testAPI struct {
+	http.Handler
+	*services.CleanupService
+	router *gin.Engine
+}
+
+func newTestAPI(db *pgxpool.Pool, opts services.Options) *testAPI {
+	features := services.New(db, opts)
+	router := newAPIRouter(features)
+	return &testAPI{
+		Handler:        newHTTPHandler(db, nil, router),
+		CleanupService: features.Cleanup,
+		router:         router,
+	}
+}
+
 type fakeMail struct {
 	mu    sync.Mutex
 	codes map[string]string
@@ -29,16 +49,16 @@ func (m *fakeMail) SendCode(_ context.Context, email, code string) error {
 	m.codes[email] = code
 	return nil
 }
-func fixture(t *testing.T) (*App, *fakeMail) {
+func fixture(t *testing.T) (*testAPI, *fakeMail) {
 	t.Helper()
 	db := testdb.New(t)
 	if err := migrations.Apply(context.Background(), db); err != nil {
 		t.Fatal(err)
 	}
 	mail := &fakeMail{codes: map[string]string{}}
-	return New(db, Options{Secret: "test-only-random-secret-32-characters-long", MediaDir: t.TempDir(), Mailer: mail}), mail
+	return newTestAPI(db, services.Options{Secret: "test-only-random-secret-32-characters-long", MediaDir: t.TempDir(), Mailer: mail}), mail
 }
-func request(t *testing.T, a *App, method, path, session string, body any) *httptest.ResponseRecorder {
+func request(t *testing.T, a *testAPI, method, path, session string, body any) *httptest.ResponseRecorder {
 	t.Helper()
 	var data bytes.Buffer
 	if body != nil {
@@ -67,7 +87,7 @@ func expect(t *testing.T, rr *httptest.ResponseRecorder, code int) map[string]an
 	}
 	return result
 }
-func member(t *testing.T, a *App, m *fakeMail, email, name string) (string, string) {
+func member(t *testing.T, a *testAPI, m *fakeMail, email, name string) (string, string) {
 	t.Helper()
 	expect(t, request(t, a, "POST", "/api/v1/auth/request-code", "", map[string]string{"email": email}), 202)
 	session := expect(t, request(t, a, "POST", "/api/v1/auth/verify-code", "", map[string]string{"email": email, "code": m.codes[email], "client": "native"}), 200)["token"].(string)
@@ -150,7 +170,7 @@ func TestPrivateMediaAndModeratorMFA(t *testing.T) {
 	}
 	expect(t, request(t, a, "GET", "/api/v1/admin/reports", session, nil), 403)
 	secret := "JBSWY3DPEHPK3PXP"
-	encrypted, _ := EncryptSecret(a.Options.Secret, secret)
+	encrypted, _ := services.EncryptSecret(a.Options.Secret, secret)
 	_, err := a.DB.Exec(context.Background(), `UPDATE users SET role='admin',admin_totp=$2 WHERE id=$1`, owner, encrypted)
 	if err != nil {
 		t.Fatal(err)

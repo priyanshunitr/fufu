@@ -3,107 +3,158 @@ package controllers
 import (
 	"net/http"
 
+	"github.com/gin-gonic/gin"
+
 	"fufu/backend/internal/models"
+	"fufu/backend/internal/services"
 )
 
-func (c *Controller) AuthOptions(w http.ResponseWriter, r *http.Request) error {
-	mode := c.service.AuthMode()
-	write(w, 200, map[string]any{"mode": mode, "email_code_required": mode == "email_code"})
-	return nil
+type AccountController struct {
+	Service *services.AccountService
 }
 
-func (c *Controller) Interests(w http.ResponseWriter, r *http.Request) error {
-	data, err := c.service.Interests(r.Context())
-	if err != nil {
-		return err
+func (c *AccountController) InitAccountControllerRoutes(public, signedIn, adult *gin.RouterGroup) {
+	auth := public.Group("/auth")
+	auth.GET("/options", c.AuthOptions())
+	mode := c.Service.AuthMode()
+	if mode == "local" {
+		auth.POST("/local-sign-in", c.LocalSignIn())
 	}
-	write(w, 200, data)
-	return nil
+	if mode != "password" {
+		auth.POST("/request-code", c.RequestCode())
+		auth.POST("/verify-code", c.VerifyCode())
+	}
+	signedIn.POST("/auth/logout", c.Logout())
+	signedIn.GET("/interests", c.Interests())
+	me := signedIn.Group("/me")
+	me.GET("", c.Me())
+	me.POST("/onboarding", c.Onboard())
+	me.GET("/sessions", c.Sessions())
+	me.DELETE("/sessions/:id", c.RevokeSession())
+	adult.PATCH("/me/community-profile", c.UpdateCommunityProfile())
 }
 
-func (c *Controller) RequestCode(w http.ResponseWriter, r *http.Request) error {
-	if err := c.service.RequestCode(r.Context(), remoteIP(r), jsonBody[models.RequestCodeInput](w, r)); err != nil {
-		return err
+func (c *AccountController) AuthOptions() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		mode := c.Service.AuthMode()
+		writeJSON(ctx, http.StatusOK, gin.H{"mode": mode, "email_code_required": mode == "email_code"})
 	}
-	write(w, 202, map[string]string{"message": "If this address can receive mail, a sign-in code has been sent. Wait 60 seconds before requesting another."})
-	return nil
 }
 
-func (c *Controller) VerifyCode(w http.ResponseWriter, r *http.Request) error {
-	session, err := c.service.VerifyCode(r.Context(), remoteIP(r), r.UserAgent(), jsonBody[models.VerifyCodeInput](w, r))
-	if err != nil {
-		return err
+func (c *AccountController) Interests() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		data, err := c.Service.Interests(ctx.Request.Context())
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
 	}
-	c.session(w, session)
-	return nil
 }
 
-func (c *Controller) LocalSignIn(w http.ResponseWriter, r *http.Request) error {
-	session, err := c.service.LocalSignIn(r.Context(), remoteIP(r), r.UserAgent(), jsonBody[models.LocalSignInInput](w, r))
-	if err != nil {
-		return err
+func (c *AccountController) RequestCode() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		if err := c.Service.RequestCode(ctx.Request.Context(), remoteIP(ctx.Request), jsonBody[models.RequestCodeInput](ctx)); err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusAccepted, gin.H{"message": "If this address can receive mail, a sign-in code has been sent. Wait 60 seconds before requesting another."})
 	}
-	c.session(w, session)
-	return nil
 }
 
-func (c *Controller) Me(w http.ResponseWriter, r *http.Request) error {
-	data, err := c.service.Me(r.Context(), who(r))
-	if err != nil {
-		return err
+func (c *AccountController) VerifyCode() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		session, err := c.Service.VerifyCode(ctx.Request.Context(), remoteIP(ctx.Request), ctx.Request.UserAgent(), jsonBody[models.VerifyCodeInput](ctx))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		sendSession(ctx, session, c.Service.Options.SecureCookies)
 	}
-	write(w, 200, data)
-	return nil
 }
 
-func (c *Controller) Onboard(w http.ResponseWriter, r *http.Request) error {
-	var in models.OnboardInput
-	if err := decode(w, r, &in); err != nil {
-		return err
+func (c *AccountController) LocalSignIn() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		session, err := c.Service.LocalSignIn(ctx.Request.Context(), remoteIP(ctx.Request), ctx.Request.UserAgent(), jsonBody[models.LocalSignInInput](ctx))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		sendSession(ctx, session, c.Service.Options.SecureCookies)
 	}
-	data, err := c.service.Onboard(r.Context(), who(r), in)
-	if err != nil {
-		return err
-	}
-	write(w, 200, data)
-	return nil
 }
 
-func (c *Controller) UpdateCommunityProfile(w http.ResponseWriter, r *http.Request) error {
-	var in models.UpdateCommunityProfileInput
-	if err := decode(w, r, &in); err != nil {
-		return err
+func (c *AccountController) Me() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		data, err := c.Service.Me(ctx.Request.Context(), who(ctx))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
 	}
-	data, err := c.service.UpdateCommunityProfile(r.Context(), who(r), in)
-	if err != nil {
-		return err
-	}
-	write(w, 200, data)
-	return nil
 }
 
-func (c *Controller) Logout(w http.ResponseWriter, r *http.Request) error {
-	if err := c.service.Logout(r.Context(), who(r)); err != nil {
-		return err
+func (c *AccountController) Onboard() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		var in models.OnboardInput
+		if err := decode(ctx.Writer, ctx.Request, &in); err != nil {
+			fail(ctx, err)
+			return
+		}
+		data, err := c.Service.Onboard(ctx.Request.Context(), who(ctx), in)
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
 	}
-	c.setCookie(w, "", -1)
-	w.WriteHeader(204)
-	return nil
 }
 
-func (c *Controller) Sessions(w http.ResponseWriter, r *http.Request) error {
-	data, err := c.service.Sessions(r.Context(), who(r))
-	if err != nil {
-		return err
+func (c *AccountController) UpdateCommunityProfile() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		var in models.UpdateCommunityProfileInput
+		if err := decode(ctx.Writer, ctx.Request, &in); err != nil {
+			fail(ctx, err)
+			return
+		}
+		data, err := c.Service.UpdateCommunityProfile(ctx.Request.Context(), who(ctx), in)
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
 	}
-	write(w, 200, data)
-	return nil
 }
 
-func (c *Controller) RevokeSession(w http.ResponseWriter, r *http.Request) error {
-	if err := c.service.RevokeSession(r.Context(), who(r), r.PathValue("id")); err != nil {
-		return err
+func (c *AccountController) Logout() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		if err := c.Service.Logout(ctx.Request.Context(), who(ctx)); err != nil {
+			fail(ctx, err)
+			return
+		}
+		setCookie(ctx, "", -1, c.Service.Options.SecureCookies)
+		ctx.Status(http.StatusNoContent)
 	}
-	w.WriteHeader(204)
-	return nil
+}
+
+func (c *AccountController) Sessions() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		data, err := c.Service.Sessions(ctx.Request.Context(), who(ctx))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
+	}
+}
+
+func (c *AccountController) RevokeSession() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		if err := c.Service.RevokeSession(ctx.Request.Context(), who(ctx), ctx.Param("id")); err != nil {
+			fail(ctx, err)
+			return
+		}
+		ctx.Status(http.StatusNoContent)
+	}
 }

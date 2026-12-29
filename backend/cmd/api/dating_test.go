@@ -1,4 +1,4 @@
-package app
+package main
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	"fufu/backend/internal/models"
 )
 
-func datingMember(t *testing.T, a *App, m *fakeMail, email, gender string, interested []string) (string, string, string) {
+func datingMember(t *testing.T, a *testAPI, m *fakeMail, email, gender string, interested []string) (string, string, string) {
 	t.Helper()
 	session, id := member(t, a, m, email, "Test Person")
 	var photo string

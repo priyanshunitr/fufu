@@ -12,6 +12,11 @@ import (
 	"fufu/backend/internal/repositories"
 )
 
+type PasswordService struct {
+	*dependencies
+	account *AccountService
+}
+
 func validatePasswordInput(in models.PasswordInput) (models.PasswordInput, error) {
 	email, err := emailAddress(in.Email)
 	if err != nil {
@@ -27,7 +32,7 @@ func validatePasswordInput(in models.PasswordInput) (models.PasswordInput, error
 	return in, nil
 }
 
-func (a *Service) RegisterPassword(ctx context.Context, ip string, userAgent string, read func() (models.PasswordInput, error)) (*models.Session, error) {
+func (a *PasswordService) RegisterPassword(ctx context.Context, ip string, userAgent string, read func() (models.PasswordInput, error)) (*models.Session, error) {
 	if err := a.limit(ctx, fmt.Sprintf("register-ip:%x", a.codeHash("ip", ip)), 10, time.Hour); err != nil {
 		return nil, err
 	}
@@ -58,10 +63,10 @@ func (a *Service) RegisterPassword(ctx context.Context, ip string, userAgent str
 	if result == 0 {
 		return nil, Failure{409, "account_exists", "An account already uses this email. Sign in or contact support."}
 	}
-	return a.createSession(ctx, tx, userAgent, in.Email, in.Client)
+	return a.account.createSession(ctx, tx, userAgent, in.Email, in.Client)
 }
 
-func (a *Service) PasswordSignIn(ctx context.Context, ip string, userAgent string, read func() (models.PasswordInput, error)) (*models.Session, error) {
+func (a *PasswordService) PasswordSignIn(ctx context.Context, ip string, userAgent string, read func() (models.PasswordInput, error)) (*models.Session, error) {
 	if err := a.limit(ctx, fmt.Sprintf("password-ip:%x", a.codeHash("ip", ip)), 30, 10*time.Minute); err != nil {
 		return nil, err
 	}
@@ -100,10 +105,10 @@ func (a *Service) PasswordSignIn(ctx context.Context, ip string, userAgent strin
 	if current != hash {
 		return nil, Failure{401, "invalid_credentials", "Email or password is incorrect."}
 	}
-	return a.createSession(ctx, tx, userAgent, in.Email, in.Client)
+	return a.account.createSession(ctx, tx, userAgent, in.Email, in.Client)
 }
 
-func (a *Service) ChangePassword(ctx context.Context, actor models.Identity, read func() (models.ChangePasswordInput, error)) error {
+func (a *PasswordService) ChangePassword(ctx context.Context, actor models.Identity, read func() (models.ChangePasswordInput, error)) error {
 	if err := a.limit(ctx, "password-change:"+actor.ID, 5, 10*time.Minute); err != nil {
 		return err
 	}

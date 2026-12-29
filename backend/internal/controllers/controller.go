@@ -8,35 +8,27 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/gin-gonic/gin"
+
 	"fufu/backend/internal/models"
 	"fufu/backend/internal/services"
 )
 
-type Controller struct {
-	service *services.Service
+const identityKey = "fufu.identity"
+
+func who(ctx *gin.Context) models.Identity {
+	return ctx.MustGet(identityKey).(models.Identity)
 }
 
-func New(service *services.Service) *Controller { return &Controller{service: service} }
-
-type Access uint8
-
-const (
-	Public Access = iota
-	SignedIn
-	Adult
-)
-
-type Endpoint func(http.ResponseWriter, *http.Request) error
-type identityKey struct{}
-
-func who(r *http.Request) models.Identity { return r.Context().Value(identityKey{}).(models.Identity) }
-
-func write(w http.ResponseWriter, status int, body any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(body)
+// Keep the existing content type and newline for clients of the v1 API.
+func writeJSON(ctx *gin.Context, status int, body any) {
+	ctx.Header("Content-Type", "application/json")
+	ctx.JSON(status, body)
+	_, _ = ctx.Writer.WriteString("\n")
 }
 
+// Gin's default binding accepts unknown fields and trailing objects.
+// Preserve the v1 body size limit and validation errors.
 func decode(w http.ResponseWriter, r *http.Request, dst any) error {
 	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 		return services.Bad("Send a JSON request.")
@@ -62,24 +54,24 @@ func remoteIP(r *http.Request) string {
 
 // jsonBody defers decoding until the service has checked permissions and limits.
 // The service only sees a typed input and never needs the HTTP request.
-func jsonBody[T any](w http.ResponseWriter, r *http.Request) func() (T, error) {
+func jsonBody[T any](ctx *gin.Context) func() (T, error) {
 	return func() (T, error) {
 		var in T
-		err := decode(w, r, &in)
+		err := decode(ctx.Writer, ctx.Request, &in)
 		return in, err
 	}
 }
 
-func (c *Controller) session(w http.ResponseWriter, session *models.Session) {
+func sendSession(ctx *gin.Context, session *models.Session, secure bool) {
 	response := map[string]string{"csrf_token": session.CSRF}
 	if session.Client == "web" {
-		c.setCookie(w, session.Token, 7*24*3600)
+		setCookie(ctx, session.Token, 7*24*3600, secure)
 	} else {
 		response["token"] = session.Token
 	}
-	write(w, 200, response)
+	writeJSON(ctx, http.StatusOK, response)
 }
 
-func (c *Controller) setCookie(w http.ResponseWriter, value string, age int) {
-	http.SetCookie(w, &http.Cookie{Name: "fufu_session", Value: value, Path: "/", HttpOnly: true, Secure: c.service.Options.SecureCookies, SameSite: http.SameSiteStrictMode, MaxAge: age})
+func setCookie(ctx *gin.Context, value string, age int, secure bool) {
+	http.SetCookie(ctx.Writer, &http.Cookie{Name: "fufu_session", Value: value, Path: "/", HttpOnly: true, Secure: secure, SameSite: http.SameSiteStrictMode, MaxAge: age})
 }

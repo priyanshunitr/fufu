@@ -15,6 +15,13 @@ import (
 	"fufu/backend/internal/repositories"
 )
 
+type TrustService struct {
+	*dependencies
+	chat      *ChatService
+	community *CommunityService
+	media     *MediaService
+}
+
 func EncryptSecret(key, plain string) ([]byte, error) {
 	sum := sha256.Sum256([]byte(key))
 	block, err := aes.NewCipher(sum[:])
@@ -49,15 +56,15 @@ func decryptSecret(key string, encrypted []byte) (string, error) {
 	return string(plain), err
 }
 
-func (a *Service) Blocks(ctx context.Context, actor models.Identity) (*models.Page, error) {
+func (a *TrustService) Blocks(ctx context.Context, actor models.Identity) (*models.Page, error) {
 	return repositories.Blocks(ctx, a.DB, actor.ID)
 }
 
-func (a *Service) Reports(ctx context.Context, actor models.Identity) (*models.Page, error) {
+func (a *TrustService) Reports(ctx context.Context, actor models.Identity) (*models.Page, error) {
 	return repositories.Reports(ctx, a.DB, actor.ID)
 }
 
-func (a *Service) Block(ctx context.Context, actor models.Identity, id string) error {
+func (a *TrustService) Block(ctx context.Context, actor models.Identity, id string) error {
 	if !validID(id) || id == actor.ID {
 		return Bad("Choose another account.")
 	}
@@ -78,7 +85,7 @@ func (a *Service) Block(ctx context.Context, actor models.Identity, id string) e
 	return tx.Commit(ctx)
 }
 
-func (a *Service) Unblock(ctx context.Context, actor models.Identity, resourceID string) error {
+func (a *TrustService) Unblock(ctx context.Context, actor models.Identity, resourceID string) error {
 	if !validID(resourceID) {
 		return Missing
 	}
@@ -89,7 +96,7 @@ func categoryOK(s string) bool {
 	return s == "spam" || s == "harassment" || s == "inappropriate" || s == "privacy" || s == "other"
 }
 
-func (a *Service) Report(ctx context.Context, actor models.Identity, in models.ReportInput) (string, error) {
+func (a *TrustService) Report(ctx context.Context, actor models.Identity, in models.ReportInput) (string, error) {
 	count := 0
 	for _, v := range []string{in.UserID, in.PostID, in.CommentID, in.MessageID} {
 		if v != "" {
@@ -113,7 +120,7 @@ func (a *Service) Report(ctx context.Context, actor models.Identity, in models.R
 		if err != nil {
 			return "", err
 		}
-		visible, err := a.canViewPhotos(ctx, actor, in.UserID)
+		visible, err := a.media.canViewPhotos(ctx, actor, in.UserID)
 		if err != nil {
 			return "", err
 		}
@@ -130,12 +137,12 @@ func (a *Service) Report(ctx context.Context, actor models.Identity, in models.R
 		if err != nil {
 			return "", err
 		}
-		if _, err := a.conversationAccess(ctx, actor, matchID); err != nil {
+		if _, err := a.chat.conversationAccess(ctx, actor, matchID); err != nil {
 			return "", err
 		}
 	}
 	if in.PostID != "" {
-		if err := a.visiblePostID(ctx, actor, in.PostID, false); err != nil {
+		if err := a.community.visiblePostID(ctx, actor, in.PostID, false); err != nil {
 			return "", err
 		}
 		var err error
@@ -151,7 +158,7 @@ func (a *Service) Report(ctx context.Context, actor models.Identity, in models.R
 		if err != nil {
 			return "", err
 		}
-		if err := a.visiblePostID(ctx, actor, postID, false); err != nil {
+		if err := a.community.visiblePostID(ctx, actor, postID, false); err != nil {
 			return "", err
 		}
 	}
@@ -165,7 +172,7 @@ func (a *Service) Report(ctx context.Context, actor models.Identity, in models.R
 	return id, nil
 }
 
-func (a *Service) StepUp(ctx context.Context, actor models.Identity, read func() (models.StepUpInput, error)) error {
+func (a *TrustService) StepUp(ctx context.Context, actor models.Identity, read func() (models.StepUpInput, error)) error {
 	if actor.Role == "member" {
 		scoped, err := repositories.IsCommunityModerator(ctx, a.DB, actor.ID)
 		if err != nil {
@@ -220,14 +227,14 @@ func (a *Service) StepUp(ctx context.Context, actor models.Identity, read func()
 	return tx.Commit(ctx)
 }
 
-func (a *Service) AdminReports(ctx context.Context, actor models.Identity) (*models.Page, error) {
+func (a *TrustService) AdminReports(ctx context.Context, actor models.Identity) (*models.Page, error) {
 	if err := a.moderator(ctx, actor); err != nil {
 		return nil, err
 	}
 	return repositories.AdminReports(ctx, a.DB, actor.ID, actor.Role)
 }
 
-func (a *Service) ResolveReport(ctx context.Context, actor models.Identity, resourceID string, read func() (models.ResolveReportInput, error)) error {
+func (a *TrustService) ResolveReport(ctx context.Context, actor models.Identity, resourceID string, read func() (models.ResolveReportInput, error)) error {
 	if err := a.moderator(ctx, actor); err != nil {
 		return err
 	}

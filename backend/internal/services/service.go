@@ -33,16 +33,52 @@ type Options struct {
 	BlockedTerms   []string
 }
 
-type Service struct {
+type dependencies struct {
 	DB      *pgxpool.Pool
 	Options Options
 }
 
-func New(db *pgxpool.Pool, options Options) *Service {
+// Services wires each feature once. Only explicitly linked services can call one another.
+type Services struct {
+	Account        *AccountService
+	Password       *PasswordService
+	Dating         *DatingService
+	Chat           *ChatService
+	Media          *MediaService
+	Community      *CommunityService
+	Comment        *CommentService
+	CommunityAdmin *CommunityAdminService
+	Trust          *TrustService
+	Lifecycle      *LifecycleService
+	Operations     *OperationsService
+	Session        *SessionService
+	Cleanup        *CleanupService
+}
+
+func New(db *pgxpool.Pool, options Options) *Services {
 	if options.MediaStore == nil {
 		options.MediaStore = media.Local{Dir: options.MediaDir}
 	}
-	return &Service{DB: db, Options: options}
+	deps := &dependencies{DB: db, Options: options}
+	account := &AccountService{dependencies: deps}
+	media := &MediaService{dependencies: deps}
+	chat := &ChatService{dependencies: deps}
+	community := &CommunityService{dependencies: deps}
+	return &Services{
+		Account:        account,
+		Password:       &PasswordService{dependencies: deps, account: account},
+		Dating:         &DatingService{dependencies: deps},
+		Chat:           chat,
+		Media:          media,
+		Community:      community,
+		Comment:        &CommentService{dependencies: deps, community: community},
+		CommunityAdmin: &CommunityAdminService{dependencies: deps},
+		Trust:          &TrustService{dependencies: deps, chat: chat, community: community, media: media},
+		Lifecycle:      &LifecycleService{dependencies: deps},
+		Operations:     &OperationsService{dependencies: deps},
+		Session:        &SessionService{dependencies: deps},
+		Cleanup:        &CleanupService{dependencies: deps},
+	}
 }
 
 type Failure struct {

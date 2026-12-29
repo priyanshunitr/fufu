@@ -1,4 +1,4 @@
-package app
+package main
 
 import (
 	"context"
@@ -11,7 +11,7 @@ func TestPasswordRegistrationLoginAndRevocation(t *testing.T) {
 	opts := base.Options
 	opts.PasswordSignIn = true
 	opts.LocalSignIn = true
-	a := New(base.DB, opts)
+	a := newTestAPI(base.DB, opts)
 	options := expect(t, request(t, a, "GET", "/api/v1/auth/options", "", nil), 200)
 	if options["mode"] != "password" || options["email_code_required"] != false {
 		t.Fatal("wrong auth mode")
@@ -62,7 +62,7 @@ func TestPasswordRegistrationCannotClaimLegacyAccount(t *testing.T) {
 	_, id := member(t, base, mail, "legacy@example.test", "Legacy")
 	opts := base.Options
 	opts.PasswordSignIn = true
-	a := New(base.DB, opts)
+	a := newTestAPI(base.DB, opts)
 	in := map[string]string{"email": "legacy@example.test", "password": "someone elses password", "client": "native"}
 	expect(t, request(t, a, "POST", "/api/v1/auth/register", "", in), 409)
 	expect(t, request(t, a, "POST", "/api/v1/auth/password-sign-in", "", in), 401)
@@ -76,7 +76,7 @@ func TestPasswordAccountDeletion(t *testing.T) {
 	base, _ := fixture(t)
 	opts := base.Options
 	opts.PasswordSignIn = true
-	a := New(base.DB, opts)
+	a := newTestAPI(base.DB, opts)
 	value := "deletion test password"
 	token := expect(t, request(t, a, "POST", "/api/v1/auth/register", "", map[string]string{"email": "delete-password@example.test", "password": value, "client": "native"}), 200)["token"].(string)
 	expect(t, request(t, a, "DELETE", "/api/v1/me", token, map[string]string{"password": value, "confirmation": "no"}), 400)

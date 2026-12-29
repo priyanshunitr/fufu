@@ -3,90 +3,130 @@ package controllers
 import (
 	"net/http"
 
+	"github.com/gin-gonic/gin"
+
 	"fufu/backend/internal/models"
+	"fufu/backend/internal/services"
 )
 
-func (c *Controller) PauseDiscovery(w http.ResponseWriter, r *http.Request) error {
-	if err := c.service.PauseDiscovery(r.Context(), who(r)); err != nil {
-		return err
-	}
-	w.WriteHeader(204)
-	return nil
+type DatingController struct {
+	Service *services.DatingService
 }
 
-func (c *Controller) ResetPasses(w http.ResponseWriter, r *http.Request) error {
-	if err := c.service.ResetPasses(r.Context(), who(r)); err != nil {
-		return err
-	}
-	w.WriteHeader(204)
-	return nil
+func (c *DatingController) InitDatingControllerRoutes(router *gin.RouterGroup) {
+	profile := router.Group("/me/dating-profile")
+	profile.GET("", c.OwnDating())
+	profile.PUT("", c.SaveDating())
+	profile.DELETE("/discovery", c.PauseDiscovery())
+	router.DELETE("/me/passes", c.ResetPasses())
+	router.GET("/discovery", c.Discovery())
+	router.GET("/dating-profiles/:id", c.DatingProfile())
+	router.POST("/dating-actions", c.DatingAction())
+	router.GET("/matches", c.Matches())
+	router.DELETE("/matches/:id", c.Unmatch())
 }
 
-func (c *Controller) OwnDating(w http.ResponseWriter, r *http.Request) error {
-	data, err := c.service.OwnDating(r.Context(), who(r))
-	if err != nil {
-		return err
+func (c *DatingController) PauseDiscovery() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		if err := c.Service.PauseDiscovery(ctx.Request.Context(), who(ctx)); err != nil {
+			fail(ctx, err)
+			return
+		}
+		ctx.Status(http.StatusNoContent)
 	}
-	write(w, 200, data)
-	return nil
 }
 
-func (c *Controller) SaveDating(w http.ResponseWriter, r *http.Request) error {
-	var in models.DatingInput
-	if err := decode(w, r, &in); err != nil {
-		return err
+func (c *DatingController) ResetPasses() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		if err := c.Service.ResetPasses(ctx.Request.Context(), who(ctx)); err != nil {
+			fail(ctx, err)
+			return
+		}
+		ctx.Status(http.StatusNoContent)
 	}
-	if err := c.service.SaveDating(r.Context(), who(r), in); err != nil {
-		return err
-	}
-	w.WriteHeader(204)
-	return nil
 }
 
-func (c *Controller) Discovery(w http.ResponseWriter, r *http.Request) error {
-	data, err := c.service.Discovery(r.Context(), who(r))
-	if err != nil {
-		return err
+func (c *DatingController) OwnDating() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		data, err := c.Service.OwnDating(ctx.Request.Context(), who(ctx))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
 	}
-	write(w, 200, data)
-	return nil
 }
 
-func (c *Controller) DatingProfile(w http.ResponseWriter, r *http.Request) error {
-	data, err := c.service.DatingProfile(r.Context(), who(r), r.PathValue("id"))
-	if err != nil {
-		return err
+func (c *DatingController) SaveDating() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		var in models.DatingInput
+		if err := decode(ctx.Writer, ctx.Request, &in); err != nil {
+			fail(ctx, err)
+			return
+		}
+		if err := c.Service.SaveDating(ctx.Request.Context(), who(ctx), in); err != nil {
+			fail(ctx, err)
+			return
+		}
+		ctx.Status(http.StatusNoContent)
 	}
-	write(w, 200, data)
-	return nil
 }
 
-func (c *Controller) DatingAction(w http.ResponseWriter, r *http.Request) error {
-	var in models.DatingActionInput
-	if err := decode(w, r, &in); err != nil {
-		return err
+func (c *DatingController) Discovery() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		data, err := c.Service.Discovery(ctx.Request.Context(), who(ctx))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
 	}
-	matchID, err := c.service.DatingAction(r.Context(), who(r), in)
-	if err != nil {
-		return err
-	}
-	write(w, 200, map[string]any{"match_id": matchID})
-	return nil
 }
 
-func (c *Controller) Matches(w http.ResponseWriter, r *http.Request) error {
-	data, err := c.service.Matches(r.Context(), who(r), r.URL.Query().Get("cursor"))
-	if err != nil {
-		return err
+func (c *DatingController) DatingProfile() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		data, err := c.Service.DatingProfile(ctx.Request.Context(), who(ctx), ctx.Param("id"))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
 	}
-	write(w, 200, data)
-	return nil
 }
 
-func (c *Controller) Unmatch(w http.ResponseWriter, r *http.Request) error {
-	if err := c.service.Unmatch(r.Context(), who(r), r.PathValue("id")); err != nil {
-		return err
+func (c *DatingController) DatingAction() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		var in models.DatingActionInput
+		if err := decode(ctx.Writer, ctx.Request, &in); err != nil {
+			fail(ctx, err)
+			return
+		}
+		matchID, err := c.Service.DatingAction(ctx.Request.Context(), who(ctx), in)
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, gin.H{"match_id": matchID})
 	}
-	w.WriteHeader(204)
-	return nil
+}
+
+func (c *DatingController) Matches() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		data, err := c.Service.Matches(ctx.Request.Context(), who(ctx), ctx.Query("cursor"))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
+	}
+}
+
+func (c *DatingController) Unmatch() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		if err := c.Service.Unmatch(ctx.Request.Context(), who(ctx), ctx.Param("id")); err != nil {
+			fail(ctx, err)
+			return
+		}
+		ctx.Status(http.StatusNoContent)
+	}
 }

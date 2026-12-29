@@ -18,13 +18,17 @@ import (
 	"fufu/backend/internal/repositories"
 )
 
-func (a *Service) codeHash(email, code string) []byte {
+type AccountService struct {
+	*dependencies
+}
+
+func (a *dependencies) codeHash(email, code string) []byte {
 	h := hmac.New(sha256.New, []byte(a.Options.Secret))
 	h.Write([]byte(email + ":" + code))
 	return h.Sum(nil)
 }
 
-func (a *Service) AuthMode() string {
+func (a *AccountService) AuthMode() string {
 	mode := "email_code"
 	if a.Options.LocalSignIn {
 		mode = "local"
@@ -35,7 +39,7 @@ func (a *Service) AuthMode() string {
 	return mode
 }
 
-func (a *Service) Interests(ctx context.Context) (*models.Page, error) {
+func (a *AccountService) Interests(ctx context.Context) (*models.Page, error) {
 	return repositories.Interests(ctx, a.DB)
 }
 
@@ -48,7 +52,7 @@ func emailAddress(s string) (string, error) {
 	return s, nil
 }
 
-func (a *Service) RequestCode(ctx context.Context, ip string, read func() (models.RequestCodeInput, error)) error {
+func (a *AccountService) RequestCode(ctx context.Context, ip string, read func() (models.RequestCodeInput, error)) error {
 	if err := a.limit(ctx, fmt.Sprintf("auth-ip:%x", a.codeHash("ip", ip)), 10, 10*time.Minute); err != nil {
 		return err
 	}
@@ -78,7 +82,7 @@ func (a *Service) RequestCode(ctx context.Context, ip string, read func() (model
 	return nil
 }
 
-func (a *Service) VerifyCode(ctx context.Context, ip string, userAgent string, read func() (models.VerifyCodeInput, error)) (*models.Session, error) {
+func (a *AccountService) VerifyCode(ctx context.Context, ip string, userAgent string, read func() (models.VerifyCodeInput, error)) (*models.Session, error) {
 	if err := a.limit(ctx, fmt.Sprintf("verify-ip:%x", a.codeHash("ip", ip)), 30, 10*time.Minute); err != nil {
 		return nil, err
 	}
@@ -120,7 +124,7 @@ func (a *Service) VerifyCode(ctx context.Context, ip string, userAgent string, r
 
 // Local sign-in is registered only in development. It never sends email or
 // pretends to verify ownership, and staging/production retain the OTP flow.
-func (a *Service) LocalSignIn(ctx context.Context, ip string, userAgent string, read func() (models.LocalSignInInput, error)) (*models.Session, error) {
+func (a *AccountService) LocalSignIn(ctx context.Context, ip string, userAgent string, read func() (models.LocalSignInInput, error)) (*models.Session, error) {
 	if !a.Options.LocalSignIn {
 		return nil, Missing
 	}
@@ -146,7 +150,7 @@ func (a *Service) LocalSignIn(ctx context.Context, ip string, userAgent string, 
 	return a.createSession(ctx, tx, userAgent, email, in.Client)
 }
 
-func (a *Service) createSession(ctx context.Context, tx pgx.Tx, label, email, client string) (*models.Session, error) {
+func (a *AccountService) createSession(ctx context.Context, tx pgx.Tx, label, email, client string) (*models.Session, error) {
 	userID, status, err := repositories.EnsureUser(ctx, tx, email)
 	if err != nil {
 		return nil, err
@@ -171,11 +175,11 @@ func (a *Service) createSession(ctx context.Context, tx pgx.Tx, label, email, cl
 	return &models.Session{Token: raw, CSRF: csrf, Client: client}, nil
 }
 
-func (a *Service) Me(ctx context.Context, actor models.Identity) (json.RawMessage, error) {
+func (a *AccountService) Me(ctx context.Context, actor models.Identity) (json.RawMessage, error) {
 	return repositories.CurrentUser(ctx, a.DB, actor.ID, actor.CSRF)
 }
 
-func (a *Service) Onboard(ctx context.Context, actor models.Identity, in models.OnboardInput) (json.RawMessage, error) {
+func (a *AccountService) Onboard(ctx context.Context, actor models.Identity, in models.OnboardInput) (json.RawMessage, error) {
 	birth, err := time.Parse("2006-01-02", in.BirthDate)
 	if err != nil || birth.After(time.Now().UTC().AddDate(-18, 0, 0)) || birth.Before(time.Now().UTC().AddDate(-120, 0, 0)) {
 		return nil, Bad("You must be at least 18. Enter your birthday as YYYY-MM-DD.")
@@ -204,7 +208,7 @@ func (a *Service) Onboard(ctx context.Context, actor models.Identity, in models.
 	return a.Me(ctx, actor)
 }
 
-func (a *Service) UpdateCommunityProfile(ctx context.Context, actor models.Identity, in models.UpdateCommunityProfileInput) (json.RawMessage, error) {
+func (a *AccountService) UpdateCommunityProfile(ctx context.Context, actor models.Identity, in models.UpdateCommunityProfileInput) (json.RawMessage, error) {
 	if err := a.screenText(in.DisplayName, in.Bio); err != nil {
 		return nil, err
 	}
@@ -235,15 +239,15 @@ func (a *Service) UpdateCommunityProfile(ctx context.Context, actor models.Ident
 	return a.Me(ctx, actor)
 }
 
-func (a *Service) Logout(ctx context.Context, actor models.Identity) error {
+func (a *AccountService) Logout(ctx context.Context, actor models.Identity) error {
 	return repositories.DeleteSession(ctx, a.DB, actor.SessionID)
 }
 
-func (a *Service) Sessions(ctx context.Context, actor models.Identity) (*models.Page, error) {
+func (a *AccountService) Sessions(ctx context.Context, actor models.Identity) (*models.Page, error) {
 	return repositories.Sessions(ctx, a.DB, actor.ID, actor.SessionID)
 }
 
-func (a *Service) RevokeSession(ctx context.Context, actor models.Identity, id string) error {
+func (a *AccountService) RevokeSession(ctx context.Context, actor models.Identity, id string) error {
 	if !validID(id) {
 		return Missing
 	}

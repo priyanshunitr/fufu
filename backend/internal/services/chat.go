@@ -10,25 +10,29 @@ import (
 	"fufu/backend/internal/repositories"
 )
 
-func (a *Service) GetNotificationPreferences(ctx context.Context, actor models.Identity) (json.RawMessage, error) {
+type ChatService struct {
+	*dependencies
+}
+
+func (a *ChatService) GetNotificationPreferences(ctx context.Context, actor models.Identity) (json.RawMessage, error) {
 	return repositories.NotificationPreferences(ctx, a.DB, actor.ID)
 }
 
-func (a *Service) MatchDetail(ctx context.Context, actor models.Identity, resourceID string) (json.RawMessage, error) {
+func (a *ChatService) MatchDetail(ctx context.Context, actor models.Identity, resourceID string) (json.RawMessage, error) {
 	if !validID(resourceID) {
 		return nil, Missing
 	}
 	return repositories.Match(ctx, a.DB, actor.ID, resourceID)
 }
 
-func (a *Service) conversationAccess(ctx context.Context, actor models.Identity, id string) (string, error) {
+func (a *ChatService) conversationAccess(ctx context.Context, actor models.Identity, id string) (string, error) {
 	if !validID(id) {
 		return "", Missing
 	}
 	return repositories.ConversationStatus(ctx, a.DB, actor.ID, id)
 }
 
-func (a *Service) Messages(ctx context.Context, actor models.Identity, resourceID string, rawCursor string) (*models.Page, error) {
+func (a *ChatService) Messages(ctx context.Context, actor models.Identity, resourceID string, rawCursor string) (*models.Page, error) {
 	if _, err := a.conversationAccess(ctx, actor, resourceID); err != nil {
 		return nil, err
 	}
@@ -39,7 +43,7 @@ func (a *Service) Messages(ctx context.Context, actor models.Identity, resourceI
 	return repositories.Messages(ctx, a.DB, actor.ID, resourceID, t, id)
 }
 
-func (a *Service) SendMessage(ctx context.Context, actor models.Identity, resourceID string, read func() (models.SendMessageInput, error)) (string, error) {
+func (a *ChatService) SendMessage(ctx context.Context, actor models.Identity, resourceID string, read func() (models.SendMessageInput, error)) (string, error) {
 	if !validID(resourceID) {
 		return "", Missing
 	}
@@ -90,7 +94,7 @@ func (a *Service) SendMessage(ctx context.Context, actor models.Identity, resour
 	return id, nil
 }
 
-func (a *Service) ReadMessages(ctx context.Context, actor models.Identity, resourceID string, read func() (models.ReadMessagesInput, error)) error {
+func (a *ChatService) ReadMessages(ctx context.Context, actor models.Identity, resourceID string, read func() (models.ReadMessagesInput, error)) error {
 	if _, err := a.conversationAccess(ctx, actor, resourceID); err != nil {
 		return err
 	}
@@ -111,7 +115,7 @@ func (a *Service) ReadMessages(ctx context.Context, actor models.Identity, resou
 	return nil
 }
 
-func (a *Service) HideConversation(ctx context.Context, actor models.Identity, resourceID string) error {
+func (a *ChatService) HideConversation(ctx context.Context, actor models.Identity, resourceID string) error {
 	status, err := a.conversationAccess(ctx, actor, resourceID)
 	if err != nil {
 		return err
@@ -122,6 +126,6 @@ func (a *Service) HideConversation(ctx context.Context, actor models.Identity, r
 	return repositories.HideConversation(ctx, a.DB, resourceID, actor.ID)
 }
 
-func (a *Service) NotificationPreferences(ctx context.Context, actor models.Identity, in models.NotificationPreferencesInput) error {
+func (a *ChatService) NotificationPreferences(ctx context.Context, actor models.Identity, in models.NotificationPreferencesInput) error {
 	return repositories.SaveNotificationPreferences(ctx, a.DB, actor.ID, in.Community, in.Dating)
 }

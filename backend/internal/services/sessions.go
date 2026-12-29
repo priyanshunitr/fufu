@@ -12,9 +12,13 @@ import (
 	"fufu/backend/internal/repositories"
 )
 
+type SessionService struct {
+	*dependencies
+}
+
 // Authenticate applies the session, CSRF and age checks in that order.
 // A non-nil csrf value indicates a cookie-authenticated write.
-func (a *Service) Authenticate(ctx context.Context, raw string, csrf *string, adult bool) (models.Identity, error) {
+func (a *SessionService) Authenticate(ctx context.Context, raw string, csrf *string, adult bool) (models.Identity, error) {
 	if len(raw) < 32 || len(raw) > 128 {
 		return models.Identity{}, Failure{401, "unauthorized", "Please sign in."}
 	}
@@ -34,7 +38,7 @@ func (a *Service) Authenticate(ctx context.Context, raw string, csrf *string, ad
 	return id, nil
 }
 
-func (a *Service) limit(ctx context.Context, key string, max int, window time.Duration) error {
+func (a *dependencies) limit(ctx context.Context, key string, max int, window time.Duration) error {
 	key = fmt.Sprintf("%s:%d", key, time.Now().Unix()/int64(window.Seconds()))
 	hits, err := repositories.CountRequest(ctx, a.DB, key, fmt.Sprintf("%d seconds", int(window.Seconds()*2)))
 	if err != nil {
@@ -46,11 +50,11 @@ func (a *Service) limit(ctx context.Context, key string, max int, window time.Du
 	return nil
 }
 
-func (a *Service) LimitWrite(ctx context.Context, userID string) error {
+func (a *SessionService) LimitWrite(ctx context.Context, userID string) error {
 	return a.limit(ctx, "write:"+userID, 120, time.Minute)
 }
 
-func (a *Service) staff(id models.Identity) error {
+func (a *dependencies) staff(id models.Identity) error {
 	if id.Role == "member" {
 		return forbidden
 	}

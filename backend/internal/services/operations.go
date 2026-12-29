@@ -9,7 +9,11 @@ import (
 	"fufu/backend/internal/repositories"
 )
 
-func (a *Service) screenText(values ...string) error {
+type OperationsService struct {
+	*dependencies
+}
+
+func (a *dependencies) screenText(values ...string) error {
 	for _, value := range values {
 		if strings.ContainsRune(value, '\x00') {
 			return Bad("Remove invalid characters.")
@@ -25,14 +29,14 @@ func (a *Service) screenText(values ...string) error {
 	return nil
 }
 
-func (a *Service) Overview(ctx context.Context, actor models.Identity) (json.RawMessage, error) {
+func (a *OperationsService) Overview(ctx context.Context, actor models.Identity) (json.RawMessage, error) {
 	if err := a.staff(actor); err != nil {
 		return nil, err
 	}
 	return repositories.Overview(ctx, a.DB)
 }
 
-func (a *Service) ModerationActions(ctx context.Context, actor models.Identity) (*models.Page, error) {
+func (a *OperationsService) ModerationActions(ctx context.Context, actor models.Identity) (*models.Page, error) {
 	if err := a.moderator(ctx, actor); err != nil {
 		return nil, err
 	}

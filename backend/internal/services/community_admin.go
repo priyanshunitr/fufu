@@ -8,8 +8,12 @@ import (
 	"fufu/backend/internal/repositories"
 )
 
+type CommunityAdminService struct {
+	*dependencies
+}
+
 // A scoped moderator can only review content in communities assigned to them.
-func (a *Service) moderator(ctx context.Context, actor models.Identity) error {
+func (a *dependencies) moderator(ctx context.Context, actor models.Identity) error {
 	if !actor.Elevated {
 		return forbidden
 	}
@@ -26,7 +30,7 @@ func (a *Service) moderator(ctx context.Context, actor models.Identity) error {
 	return nil
 }
 
-func (a *Service) CreateCommunity(ctx context.Context, actor models.Identity, read func() (models.CommunityInput, error)) (string, error) {
+func (a *CommunityAdminService) CreateCommunity(ctx context.Context, actor models.Identity, read func() (models.CommunityInput, error)) (string, error) {
 	if err := a.staff(actor); err != nil {
 		return "", err
 	}
@@ -58,7 +62,7 @@ func (a *Service) CreateCommunity(ctx context.Context, actor models.Identity, re
 	return id, nil
 }
 
-func (a *Service) EditCommunity(ctx context.Context, actor models.Identity, resourceID string, read func() (models.CommunityInput, error)) error {
+func (a *CommunityAdminService) EditCommunity(ctx context.Context, actor models.Identity, resourceID string, read func() (models.CommunityInput, error)) error {
 	if err := a.staff(actor); err != nil {
 		return err
 	}

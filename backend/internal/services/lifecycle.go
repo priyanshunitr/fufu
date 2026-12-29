@@ -13,18 +13,22 @@ import (
 	"fufu/backend/internal/repositories"
 )
 
-func (a *Service) MySupport(ctx context.Context, actor models.Identity) (*models.Page, error) {
+type LifecycleService struct {
+	*dependencies
+}
+
+func (a *LifecycleService) MySupport(ctx context.Context, actor models.Identity) (*models.Page, error) {
 	return repositories.MySupport(ctx, a.DB, actor.ID)
 }
 
-func (a *Service) AdminSupport(ctx context.Context, actor models.Identity) (*models.Page, error) {
+func (a *LifecycleService) AdminSupport(ctx context.Context, actor models.Identity) (*models.Page, error) {
 	if err := a.staff(actor); err != nil {
 		return nil, err
 	}
 	return repositories.AdminSupport(ctx, a.DB)
 }
 
-func (a *Service) DeleteAccount(ctx context.Context, actor models.Identity, in models.DeleteAccountInput) error {
+func (a *LifecycleService) DeleteAccount(ctx context.Context, actor models.Identity, in models.DeleteAccountInput) error {
 	if in.Confirmation != "DELETE" {
 		return Bad("Type DELETE to confirm.")
 	}
@@ -87,7 +91,7 @@ func (a *Service) DeleteAccount(ctx context.Context, actor models.Identity, in m
 	return nil
 }
 
-func (a *Service) SupportTicket(ctx context.Context, actor models.Identity, in models.SupportInput) (string, error) {
+func (a *LifecycleService) SupportTicket(ctx context.Context, actor models.Identity, in models.SupportInput) (string, error) {
 	if !contentOK(in.Body, 2000) || (in.Category != "help" && in.Category != "appeal" && in.Category != "feedback") {
 		return "", Bad("Choose a category and describe your request.")
 	}
@@ -101,7 +105,7 @@ func (a *Service) SupportTicket(ctx context.Context, actor models.Identity, in m
 	return id, nil
 }
 
-func (a *Service) Appeal(ctx context.Context, ip string, read func() (models.SupportInput, error)) error {
+func (a *LifecycleService) Appeal(ctx context.Context, ip string, read func() (models.SupportInput, error)) error {
 	if err := a.limit(ctx, "appeal:"+ip, 3, time.Hour); err != nil {
 		return err
 	}
@@ -120,7 +124,7 @@ func (a *Service) Appeal(ctx context.Context, ip string, read func() (models.Sup
 	return repositories.CreateAppeal(ctx, a.DB, email, strings.TrimSpace(in.Body))
 }
 
-func (a *Service) ResolveSupport(ctx context.Context, actor models.Identity, resourceID string, read func() (models.ResolveSupportInput, error)) error {
+func (a *LifecycleService) ResolveSupport(ctx context.Context, actor models.Identity, resourceID string, read func() (models.ResolveSupportInput, error)) error {
 	if err := a.staff(actor); err != nil {
 		return err
 	}

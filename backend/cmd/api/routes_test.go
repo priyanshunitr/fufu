@@ -1,17 +1,23 @@
-package app
+package main
 
 import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"fufu/backend/internal/services"
 )
 
-// These patterns predate the layer split. Check the actual mux, including
+// These patterns predate the layer split. Check the Gin route table, including
 // mode-dependent auth endpoints and the exact method on each path.
 func TestRouteContract(t *testing.T) {
 	for _, mode := range []string{"email_code", "local", "password"} {
 		t.Run(mode, func(t *testing.T) {
-			api := New(nil, Options{LocalSignIn: mode == "local", PasswordSignIn: mode == "password"})
+			api := newTestAPI(nil, services.Options{LocalSignIn: mode == "local", PasswordSignIn: mode == "password"})
+			registered := make(map[string]bool)
+			for _, route := range api.router.Routes() {
+				registered[route.Method+" "+strings.ReplaceAll(route.Path, ":id", "{id}")] = true
+			}
 			for _, pattern := range []string{
 				"DELETE /api/v1/comments/{id}",
 				"DELETE /api/v1/communities/{id}/membership",
@@ -88,7 +94,11 @@ func TestRouteContract(t *testing.T) {
 			} {
 				method, path, _ := strings.Cut(pattern, " ")
 				req := httptest.NewRequest(method, strings.ReplaceAll(path, "{id}", "example"), nil)
-				_, got := api.Mux.Handler(req)
+				got := ""
+				if registered[pattern] {
+					got = pattern
+					delete(registered, pattern)
+				}
 				want := pattern
 				switch pattern {
 				case "POST /api/v1/auth/local-sign-in":
@@ -116,6 +126,59 @@ func TestRouteContract(t *testing.T) {
 					}
 				}
 			}
+			for pattern := range registered {
+				t.Errorf("unexpected route %s", pattern)
+			}
 		})
+	}
+}
+
+func TestRouterHTTPCompatibility(t *testing.T) {
+	api := newTestAPI(nil, services.Options{})
+	for _, tc := range []struct {
+		method, path string
+		status       int
+		allow        string
+	}{
+		{"HEAD", "/api/v1/auth/options", 200, ""},
+		{"HEAD", "/api/v1/me", 401, ""},
+		{"POST", "/api/v1/auth/options", 405, "GET, HEAD"},
+		{"PATCH", "/api/v1/me/photos", 405, "GET, HEAD, POST"},
+		{"GET", "/api/v1/auth/options/", 404, ""},
+		{"GET", "/api/v1/unknown", 404, ""},
+		{"GET", "/api/v1/auth/local-sign-in", 404, ""},
+	} {
+		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
+			rr := request(t, api, tc.method, tc.path, "", nil)
+			if rr.Code != tc.status || rr.Header().Get("Allow") != tc.allow {
+				t.Fatalf("got %d Allow %q, want %d Allow %q", rr.Code, rr.Header().Get("Allow"), tc.status, tc.allow)
+			}
+		})
+	}
+}
+
+func TestRoutesRequireOnboarding(t *testing.T) {
+	api, mail := fixture(t)
+	const email = "before-onboarding@example.test"
+	expect(t, request(t, api, "POST", "/api/v1/auth/request-code", "", map[string]string{"email": email}), 202)
+	login := expect(t, request(t, api, "POST", "/api/v1/auth/verify-code", "", map[string]string{
+		"email": email, "code": mail.codes[email], "client": "native",
+	}), 200)
+	token := login["token"].(string)
+	expect(t, request(t, api, "GET", "/api/v1/me", token, nil), 200)
+	for _, route := range api.router.Routes() {
+		pattern := route.Method + " " + route.Path
+		switch pattern {
+		case "GET /api/v1/auth/options", "POST /api/v1/auth/request-code", "POST /api/v1/auth/verify-code",
+			"POST /api/v1/auth/logout", "GET /api/v1/interests", "GET /api/v1/me", "DELETE /api/v1/me",
+			"POST /api/v1/me/onboarding", "GET /api/v1/me/sessions", "DELETE /api/v1/me/sessions/:id",
+			"POST /api/v1/support/appeals", "POST /api/v1/support/tickets", "GET /api/v1/me/support":
+			continue
+		}
+		path := strings.ReplaceAll(route.Path, ":id", "example")
+		rr := request(t, api, route.Method, path, token, nil)
+		if rr.Code != 403 || !strings.Contains(rr.Body.String(), "onboarding_required") {
+			t.Errorf("%s before onboarding returned %d %s", pattern, rr.Code, rr.Body.String())
+		}
 	}
 }

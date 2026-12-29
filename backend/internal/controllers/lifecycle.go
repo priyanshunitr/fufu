@@ -3,65 +3,96 @@ package controllers
 import (
 	"net/http"
 
+	"github.com/gin-gonic/gin"
+
 	"fufu/backend/internal/models"
+	"fufu/backend/internal/services"
 )
 
-func (c *Controller) MySupport(w http.ResponseWriter, r *http.Request) error {
-	data, err := c.service.MySupport(r.Context(), who(r))
-	if err != nil {
-		return err
-	}
-	write(w, 200, data)
-	return nil
+type LifecycleController struct {
+	Service *services.LifecycleService
 }
 
-func (c *Controller) AdminSupport(w http.ResponseWriter, r *http.Request) error {
-	data, err := c.service.AdminSupport(r.Context(), who(r))
-	if err != nil {
-		return err
-	}
-	write(w, 200, data)
-	return nil
+func (c *LifecycleController) InitLifecycleControllerRoutes(public, signedIn, adult *gin.RouterGroup) {
+	public.POST("/support/appeals", c.Appeal())
+	signedIn.DELETE("/me", c.DeleteAccount())
+	signedIn.POST("/support/tickets", c.SupportTicket())
+	signedIn.GET("/me/support", c.MySupport())
+	support := adult.Group("/admin/support")
+	support.GET("", c.AdminSupport())
+	support.PATCH("/:id", c.ResolveSupport())
 }
 
-func (c *Controller) DeleteAccount(w http.ResponseWriter, r *http.Request) error {
-	var in models.DeleteAccountInput
-	if err := decode(w, r, &in); err != nil {
-		return err
+func (c *LifecycleController) MySupport() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		data, err := c.Service.MySupport(ctx.Request.Context(), who(ctx))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
 	}
-	if err := c.service.DeleteAccount(r.Context(), who(r), in); err != nil {
-		return err
-	}
-	c.setCookie(w, "", -1)
-	write(w, 202, map[string]string{"message": "Your account is hidden and signed out. Cleanup is queued."})
-	return nil
 }
 
-func (c *Controller) SupportTicket(w http.ResponseWriter, r *http.Request) error {
-	var in models.SupportInput
-	if err := decode(w, r, &in); err != nil {
-		return err
+func (c *LifecycleController) AdminSupport() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		data, err := c.Service.AdminSupport(ctx.Request.Context(), who(ctx))
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusOK, data)
 	}
-	id, err := c.service.SupportTicket(r.Context(), who(r), in)
-	if err != nil {
-		return err
-	}
-	write(w, 201, map[string]string{"id": id})
-	return nil
 }
 
-func (c *Controller) Appeal(w http.ResponseWriter, r *http.Request) error {
-	if err := c.service.Appeal(r.Context(), remoteIP(r), jsonBody[models.SupportInput](w, r)); err != nil {
-		return err
+func (c *LifecycleController) DeleteAccount() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		var in models.DeleteAccountInput
+		if err := decode(ctx.Writer, ctx.Request, &in); err != nil {
+			fail(ctx, err)
+			return
+		}
+		if err := c.Service.DeleteAccount(ctx.Request.Context(), who(ctx), in); err != nil {
+			fail(ctx, err)
+			return
+		}
+		setCookie(ctx, "", -1, c.Service.Options.SecureCookies)
+		writeJSON(ctx, http.StatusAccepted, gin.H{"message": "Your account is hidden and signed out. Cleanup is queued."})
 	}
-	write(w, 202, map[string]string{"message": "Appeal received for local review. This does not change account access."})
-	return nil
 }
 
-func (c *Controller) ResolveSupport(w http.ResponseWriter, r *http.Request) error {
-	if err := c.service.ResolveSupport(r.Context(), who(r), r.PathValue("id"), jsonBody[models.ResolveSupportInput](w, r)); err != nil {
-		return err
+func (c *LifecycleController) SupportTicket() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		var in models.SupportInput
+		if err := decode(ctx.Writer, ctx.Request, &in); err != nil {
+			fail(ctx, err)
+			return
+		}
+		id, err := c.Service.SupportTicket(ctx.Request.Context(), who(ctx), in)
+		if err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusCreated, gin.H{"id": id})
 	}
-	w.WriteHeader(204)
-	return nil
+}
+
+func (c *LifecycleController) Appeal() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		if err := c.Service.Appeal(ctx.Request.Context(), remoteIP(ctx.Request), jsonBody[models.SupportInput](ctx)); err != nil {
+			fail(ctx, err)
+			return
+		}
+		writeJSON(ctx, http.StatusAccepted, gin.H{"message": "Appeal received for local review. This does not change account access."})
+	}
+}
+
+func (c *LifecycleController) ResolveSupport() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		if err := c.Service.ResolveSupport(ctx.Request.Context(), who(ctx), ctx.Param("id"), jsonBody[models.ResolveSupportInput](ctx)); err != nil {
+			fail(ctx, err)
+			return
+		}
+		ctx.Status(http.StatusNoContent)
+	}
 }

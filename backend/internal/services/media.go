@@ -15,11 +15,15 @@ import (
 	"fufu/backend/internal/repositories"
 )
 
-func (a *Service) Photos(ctx context.Context, actor models.Identity) (*models.Page, error) {
+type MediaService struct {
+	*dependencies
+}
+
+func (a *MediaService) Photos(ctx context.Context, actor models.Identity) (*models.Page, error) {
 	return repositories.Photos(ctx, a.DB, actor.ID)
 }
 
-func (a *Service) UploadPhoto(ctx context.Context, actor models.Identity, data []byte) (string, error) {
+func (a *MediaService) UploadPhoto(ctx context.Context, actor models.Identity, data []byte) (string, error) {
 	info, format, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil || (format != "jpeg" && format != "png") || info.Width < 1 || info.Height < 1 || info.Width > 4096 || info.Height > 4096 {
 		return "", Bad("Use a JPEG or PNG up to 4096 pixels on each side.")
@@ -77,14 +81,14 @@ func (a *Service) UploadPhoto(ctx context.Context, actor models.Identity, data [
 	return id, nil
 }
 
-func (a *Service) canViewPhotos(ctx context.Context, actor models.Identity, owner string) (bool, error) {
+func (a *MediaService) canViewPhotos(ctx context.Context, actor models.Identity, owner string) (bool, error) {
 	if owner == actor.ID {
 		return true, nil
 	}
 	return repositories.DatingVisible(ctx, a.DB, actor.ID, owner)
 }
 
-func (a *Service) GetPhoto(ctx context.Context, actor models.Identity, id string) (io.ReadCloser, error) {
+func (a *MediaService) GetPhoto(ctx context.Context, actor models.Identity, id string) (io.ReadCloser, error) {
 	if !validID(id) {
 		return nil, Missing
 	}
@@ -109,7 +113,7 @@ func (a *Service) GetPhoto(ctx context.Context, actor models.Identity, id string
 	return f, nil
 }
 
-func (a *Service) DeletePhoto(ctx context.Context, actor models.Identity, resourceID string) error {
+func (a *MediaService) DeletePhoto(ctx context.Context, actor models.Identity, resourceID string) error {
 	if !validID(resourceID) {
 		return Missing
 	}

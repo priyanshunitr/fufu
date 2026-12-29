@@ -12,21 +12,25 @@ import (
 	"fufu/backend/internal/repositories"
 )
 
-func (a *Service) PauseDiscovery(ctx context.Context, actor models.Identity) error {
+type DatingService struct {
+	*dependencies
+}
+
+func (a *DatingService) PauseDiscovery(ctx context.Context, actor models.Identity) error {
 	return repositories.PauseDiscovery(ctx, a.DB, actor.ID)
 }
 
-func (a *Service) ResetPasses(ctx context.Context, actor models.Identity) error {
+func (a *DatingService) ResetPasses(ctx context.Context, actor models.Identity) error {
 	return repositories.ResetPasses(ctx, a.DB, actor.ID)
 }
 
-func (a *Service) OwnDating(ctx context.Context, actor models.Identity) (json.RawMessage, error) {
+func (a *DatingService) OwnDating(ctx context.Context, actor models.Identity) (json.RawMessage, error) {
 	return repositories.DatingSettings(ctx, a.DB, actor.ID)
 }
 
 func genderOK(v string) bool { return v == "man" || v == "woman" || v == "nonbinary" }
 
-func (a *Service) SaveDating(ctx context.Context, actor models.Identity, in models.DatingInput) error {
+func (a *DatingService) SaveDating(ctx context.Context, actor models.Identity, in models.DatingInput) error {
 	if err := a.screenText(in.Bio, in.Prompt); err != nil {
 		return err
 	}
@@ -65,18 +69,18 @@ func (a *Service) SaveDating(ctx context.Context, actor models.Identity, in mode
 	return tx.Commit(ctx)
 }
 
-func (a *Service) Discovery(ctx context.Context, actor models.Identity) (*models.Page, error) {
+func (a *DatingService) Discovery(ctx context.Context, actor models.Identity) (*models.Page, error) {
 	return repositories.Discovery(ctx, a.DB, actor.ID)
 }
 
-func (a *Service) DatingProfile(ctx context.Context, actor models.Identity, resourceID string) (json.RawMessage, error) {
+func (a *DatingService) DatingProfile(ctx context.Context, actor models.Identity, resourceID string) (json.RawMessage, error) {
 	if !validID(resourceID) {
 		return nil, Missing
 	}
 	return repositories.DatingProfile(ctx, a.DB, actor.ID, resourceID)
 }
 
-func (a *Service) DatingAction(ctx context.Context, actor models.Identity, in models.DatingActionInput) (*string, error) {
+func (a *DatingService) DatingAction(ctx context.Context, actor models.Identity, in models.DatingActionInput) (*string, error) {
 	if !validID(in.TargetID) || in.TargetID == actor.ID || (in.Action != "like" && in.Action != "pass") {
 		return nil, Bad("Choose a person and an action.")
 	}
@@ -133,7 +137,7 @@ func (a *Service) DatingAction(ctx context.Context, actor models.Identity, in mo
 	return matchID, nil
 }
 
-func (a *Service) Matches(ctx context.Context, actor models.Identity, rawCursor string) (*models.Page, error) {
+func (a *DatingService) Matches(ctx context.Context, actor models.Identity, rawCursor string) (*models.Page, error) {
 	t, id, err := cursor(rawCursor)
 	if err != nil {
 		return nil, err
@@ -141,7 +145,7 @@ func (a *Service) Matches(ctx context.Context, actor models.Identity, rawCursor 
 	return repositories.Matches(ctx, a.DB, actor.ID, t, id)
 }
 
-func (a *Service) Unmatch(ctx context.Context, actor models.Identity, resourceID string) error {
+func (a *DatingService) Unmatch(ctx context.Context, actor models.Identity, resourceID string) error {
 	if !validID(resourceID) {
 		return Missing
 	}

@@ -126,16 +126,16 @@ The rehearsal deliberately uses its own Docker PostgreSQL database, separate vol
 - [Dating visibility and matching](docs/dating.md)
 - [Chat, support and deletion](docs/conversations.md)
 - [API conventions](docs/api-conventions.md)
+- [Go and Gin low-level design](docs/lld.md)
 
 ```text
 frontend/src/screens/           Screens registered in App.tsx
 frontend/src/features/          Auth, communities, dating and chat
 frontend/src/lib/               API client and data hooks
 backend/cmd/                    API, migrate, worker, admin, healthcheck and seed-demo commands
-backend/internal/app/           Application wiring and API integration tests
-backend/internal/httpapi/       HTTP server, health checks and CORS
-backend/internal/routes/        HTTP methods, paths and access policies
-backend/internal/controllers/   Request parsing, cookies and HTTP responses
+backend/cmd/api/main.go         API startup, health routes, access groups and controller wiring
+backend/internal/httpapi/       Health handlers and CORS middleware
+backend/internal/controllers/   Feature routes, request parsing, cookies and responses
 backend/internal/services/      Business rules, permissions, transactions and cleanup
 backend/internal/models/        Typed inputs, identity, session and paginated results
 backend/internal/repositories/  PostgreSQL queries and row mapping
@@ -144,6 +144,6 @@ docs/                           Product rules, API notes and operations
 scripts/                        Local backup/restore verification
 ```
 
-To trace a request, start in `backend/internal/routes/routes.go`. For example, `POST /api/v1/dating-actions` goes to `controllers/dating.go`, then `services/dating.go`. The service uses `models.DatingActionInput` and calls the queries in `repositories/dating.go` within a transaction. For endpoints that check permissions or rate limits before parsing JSON, the controller supplies a deferred `jsonBody` reader.
+To trace a swipe, start at `DatingController.InitDatingControllerRoutes` in `backend/internal/controllers/dating.go`. The handler for `POST /api/v1/dating-actions` reads a `models.DatingActionInput` and calls `DatingService.DatingAction`. The service coordinates the PostgreSQL transaction using `repositories/dating.go`.
 
 Use Ctrl+C for local processes. `docker compose --profile local-db stop` stops local Docker services while retaining data; `docker compose -f compose.release.yaml stop` stops the rehearsal. These commands do not stop Neon. Do not add `--volumes` unless you intend to delete the corresponding database and media data.

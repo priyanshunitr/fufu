@@ -1,4 +1,4 @@
-package app
+package main
 
 import (
 	"context"
@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func matchedPair(t *testing.T, a *App, m *fakeMail) (string, string, string, string, string) {
+func matchedPair(t *testing.T, a *testAPI, m *fakeMail) (string, string, string, string, string) {
 	t.Helper()
 	alice, aliceID, _ := datingMember(t, a, m, "alice@example.test", "woman", []string{"man"})
 	bob, bobID, _ := datingMember(t, a, m, "bob@example.test", "man", []string{"woman"})

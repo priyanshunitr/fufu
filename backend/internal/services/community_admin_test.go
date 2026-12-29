@@ -9,7 +9,7 @@ import (
 )
 
 func TestCreateCommunityChecksAccessBeforeReadingInput(t *testing.T) {
-	service := New(nil, Options{})
+	service := New(nil, Options{}).CommunityAdmin
 	for _, tc := range []struct {
 		actor models.Identity
 		want  string

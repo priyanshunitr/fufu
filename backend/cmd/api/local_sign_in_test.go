@@ -1,4 +1,4 @@
-package app
+package main
 
 import (
 	"context"
@@ -20,7 +20,7 @@ func TestLocalSignInPersistsAccountAndEnforcesAgeStatusAndCSRF(t *testing.T) {
 	base, mail := fixture(t)
 	opts := base.Options
 	opts.LocalSignIn = true
-	a := New(base.DB, opts)
+	a := newTestAPI(base.DB, opts)
 	if expect(t, request(t, a, "GET", "/api/v1/auth/options", "", nil), 200)["email_code_required"] != false {
 		t.Fatal("local sign-in not advertised")
 	}
