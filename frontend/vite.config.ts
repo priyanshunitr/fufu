@@ -62,6 +62,8 @@ export default defineConfig({
     ],
   },
   define: {
+    // React Native Web cancels interrupted Animated springs and timings via global.
+    global: "globalThis",
     __DEV__: "false",
     "process.env.NODE_ENV": JSON.stringify(
       process.env.NODE_ENV || "development",

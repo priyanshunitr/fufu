@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createDiscoveryQueue } from "../src/features/dating/discoveryQueue.ts";
+import { createDiscoveryQueue as createPagedQueue } from "../src/features/dating/discoveryQueue.ts";
+
+// Older API responses return a single batch with no continuation cursor.
+function createDiscoveryQueue(deps) {
+  return createPagedQueue({
+    ...deps,
+    fetch: async (signal) => ({
+      items: await deps.fetch(signal),
+      next_cursor: null,
+    }),
+  });
+}
 
 const people = (start = 1, count = 20) =>
   Array.from({ length: count }, (_, i) => ({
@@ -27,9 +38,191 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
 const pass = (queue) => queue.decide(queue.getSnapshot().items[0], "pass");
 const ok = () => Promise.resolve({ match_id: null });
 
+test("browsing is reversible, bounded and only an explicit decision removes the selected profile", async () => {
+  const calls = [];
+  const profiles = people(1, 3);
+  const queue = createDiscoveryQueue({
+    fetch: async () => profiles,
+    save: (id, action) => {
+      calls.push([id, action]);
+      return ok();
+    },
+  });
+  await queue.refresh();
+  const [first, second, third] = profiles;
+  assert.equal(queue.browse(first, -1), false);
+  assert.equal(queue.browse(first, 1), true);
+  assert.equal(queue.decide(first, "like"), false);
+  assert.equal(queue.browse(first, 1), false);
+  assert.equal(queue.browse(second, 1), true);
+  assert.equal(queue.browse(third, 1), false);
+  assert.equal(queue.browse(third, -1), true);
+  assert.deepEqual(queue.getSnapshot().items, profiles);
+  assert.deepEqual(calls, []);
+  assert.equal(queue.decide(second, "pass"), true);
+  assert.deepEqual(queue.getSnapshot().items, [first, third]);
+  assert.equal(queue.getSnapshot().index, 1);
+  assert.equal(queue.decide(third, "like"), true);
+  assert.equal(queue.getSnapshot().index, 0);
+  assert.deepEqual(queue.getSnapshot().items, [first]);
+  assert.deepEqual(calls, [
+    ["2", "pass"],
+    ["3", "like"],
+  ]);
+});
+
+test("refresh and sync retain a browsed profile by ID only while still available", async () => {
+  let available = people(1, 4);
+  const queue = createDiscoveryQueue({
+    fetch: async () => available,
+    save: ok,
+  });
+  await queue.refresh();
+  queue.browse(available[0], 1);
+  queue.browse(available[1], 1);
+  available = people(2, 3);
+  await queue.sync();
+  assert.equal(queue.getSnapshot().index, 1);
+  queue.pause();
+  assert.equal(queue.getSnapshot().items.length, 0);
+  available = people(1, 4);
+  await queue.refresh();
+  assert.equal(queue.getSnapshot().index, 2);
+  available = people(4, 1);
+  await queue.sync();
+  assert.equal(queue.getSnapshot().index, 0);
+  assert.equal(queue.getSnapshot().items[0].id, "4");
+});
+
+test("reconsider only selects profiles returned by the fresh eligibility check", async () => {
+  const [first, second, third] = people(1, 3);
+  let available = [first, second, third];
+  const queue = createDiscoveryQueue({
+    fetch: async () => available,
+    save: ok,
+    resetPasses: async () => {
+      // The latest pass (third) is no longer eligible.
+      available = [first, second];
+    },
+  });
+  await queue.refresh();
+  queue.browse(first, 1);
+  queue.decide(second, "pass");
+  queue.decide(third, "pass");
+  assert.equal(await queue.reconsider(), true);
+  assert.deepEqual(queue.getSnapshot().items, [second, first]);
+  assert.equal(queue.getSnapshot().index, 0);
+  assert.equal(await queue.reconsider(), false);
+  assert.equal(queue.getSnapshot().index, 0);
+});
+
+test("reconsider puts the last pass first without hiding earlier cards on sync or return", async () => {
+  const cards = people(1, 5);
+  const queue = createDiscoveryQueue({
+    fetch: async () => cards,
+    save: ok,
+    resetPasses: async () => {},
+  });
+  await queue.refresh();
+  for (const card of cards.slice(0, 3)) queue.browse(card, 1);
+  queue.decide(cards[3], "pass");
+  await queue.reconsider();
+  await queue.sync();
+  assert.equal(queue.getSnapshot().index, 0);
+  assert.deepEqual(
+    queue.getSnapshot().items.map((p) => p.id),
+    ["4", "1", "2", "3", "5"],
+  );
+  queue.browse(cards[3], 1);
+  queue.pause();
+  await queue.refresh();
+  assert.equal(queue.getSnapshot().index, 1);
+  assert.equal(queue.getSnapshot().items[1].id, "1");
+});
+
+test("browsing pages beyond 20, revalidating and returning from details retains the current profile", async () => {
+  const cards = people(1, 42);
+  const queue = createPagedQueue({
+    fetch: async (_, cursor) => {
+      const offset = Number(cursor);
+      return {
+        items: cards.slice(offset, offset + 20),
+        next_cursor: offset + 20 < cards.length ? String(offset + 20) : null,
+      };
+    },
+    resetPasses: async () => {},
+    save: () => assert.fail("unexpected swipe"),
+  });
+  await queue.refresh();
+  await queue.reconsider();
+  assert.equal(queue.getSnapshot().hasMore, true);
+  for (const p of cards.slice(0, -1)) {
+    assert.equal(queue.browse(p, 1), true);
+    await settle();
+  }
+  await queue.sync();
+  assert.equal(queue.getSnapshot().index, 41);
+  queue.pause();
+  await queue.refresh();
+  assert.equal(queue.getSnapshot().index, 41);
+  assert.deepEqual(queue.getSnapshot().items, cards);
+  assert.equal(queue.getSnapshot().hasMore, false);
+});
+
+test("a short page with a cursor continues, deduplicates overlaps and stops on a repeated cursor", async () => {
+  const calls = [];
+  const queue = createPagedQueue({
+    fetch: async (_, cursor) => {
+      calls.push(cursor);
+      return {
+        items: cursor ? people(2, 3) : people(1, 2),
+        next_cursor: "more",
+      };
+    },
+    save: ok,
+  });
+  await queue.refresh();
+  queue.browse(queue.getSnapshot().items[0], 1);
+  await settle();
+  assert.deepEqual(queue.getSnapshot().items, people(1, 4));
+  assert.equal(queue.getSnapshot().hasMore, false);
+  assert.deepEqual(calls, [null, "more"]);
+});
+
+test("a failed pass or leaving Discover cancels a queued reset", async () => {
+  for (const leave of [true, false]) {
+    const pending = deferred();
+    let resets = 0;
+    const queue = createDiscoveryQueue({
+      fetch: async () => people(1, 2),
+      save: () => pending.promise,
+      resetPasses: async () => {
+        resets++;
+      },
+    });
+    await queue.refresh();
+    pass(queue);
+    const result = queue.reconsider();
+    assert.equal(queue.getSnapshot().reconsidering, true);
+    if (leave) {
+      queue.pause();
+      pending.resolve({ match_id: null });
+    } else {
+      pending.reject(new Error("Offline"));
+    }
+    await result;
+    assert.equal(resets, 0);
+    assert.equal(queue.getSnapshot().reconsidering, false);
+    assert.equal(queue.getSnapshot().failed, leave ? 0 : 1);
+  }
+});
+
 test("sync removes remote swipes, updates photos and refills an empty deck without flashing", async () => {
   let available = people(1, 3);
-  const queue = createDiscoveryQueue({ fetch: async () => available, save: ok });
+  const queue = createDiscoveryQueue({
+    fetch: async () => available,
+    save: ok,
+  });
   await queue.refresh();
   const original = queue.getSnapshot();
   await queue.sync();
@@ -52,7 +245,7 @@ test("a delayed sync cannot undo a local swipe, but a later reset of passes can"
   const pending = deferred();
   let reads = 0;
   const queue = createDiscoveryQueue({
-    fetch: async () => ++reads === 2 ? pending.promise : people(1, 3),
+    fetch: async () => (++reads === 2 ? pending.promise : people(1, 3)),
     save: ok,
   });
   await queue.refresh();
@@ -73,7 +266,9 @@ test("sync skips paused decks and failed decisions and keeps ready cards on netw
       if (++reads > 1) throw new Error("Offline");
       return people(1, 3);
     },
-    save: async () => { throw new Error("Offline"); },
+    save: async () => {
+      throw new Error("Offline");
+    },
   });
   await queue.refresh();
   const ready = queue.getSnapshot();
@@ -175,7 +370,7 @@ test("a small pool is consumed without refetching after every swipe", async () =
   assert.equal(queue.getSnapshot().pending, 0);
 });
 
-test("failed saves pause new swipes and retry the same id and action", async () => {
+test("failed saves allow other swipes and retry only the original id and action", async () => {
   const calls = [];
   const queue = createDiscoveryQueue({
     fetch: async () => people(),
@@ -183,18 +378,21 @@ test("failed saves pause new swipes and retry the same id and action", async () 
       calls.push([id, action]);
       if (calls.length === 1)
         throw new Error("Timed out after a possible commit");
-      return { match_id: "match-1" };
+      return { match_id: action === "like" ? "match-1" : null };
     },
   });
   await queue.refresh();
   queue.decide(queue.getSnapshot().items[0], "like");
   await settle();
   assert.equal(queue.getSnapshot().failed, 1);
-  assert.equal(pass(queue), false);
-  assert.equal(queue.getSnapshot().items[0].id, "2");
+  assert.equal(pass(queue), true);
+  await settle();
+  assert.equal(queue.getSnapshot().items[0].id, "3");
+  assert.equal(queue.getSnapshot().failed, 1);
   await queue.retry();
   assert.deepEqual(calls, [
     ["1", "like"],
+    ["2", "pass"],
     ["1", "like"],
   ]);
   assert.equal(queue.getSnapshot().failed, 0);

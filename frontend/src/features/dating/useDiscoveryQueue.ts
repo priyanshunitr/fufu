@@ -16,8 +16,15 @@ import { createDiscoveryQueue, DISCOVERY_LOOKAHEAD } from "./discoveryQueue";
 export function useDiscoveryQueue() {
   const [queue] = useState(() =>
     createDiscoveryQueue({
-      fetch: async (signal) =>
-        (await api<Page<DatingProfile>>("/discovery", { signal })).items,
+      fetch: (signal, cursor) =>
+        api<Page<DatingProfile>>(
+          cursor
+            ? "/discovery?cursor=" + encodeURIComponent(cursor)
+            : "/discovery",
+          { signal },
+        ),
+      resetPasses: (signal) =>
+        api<void>("/me/passes", { method: "DELETE", signal }),
       save: (id, action) =>
         api<{ match_id: string | null }>("/dating-actions", {
           method: "POST",
@@ -54,13 +61,16 @@ export function useDiscoveryQueue() {
     };
   }, [state.revision]);
   useEffect(() => {
-    for (const person of state.items.slice(0, DISCOVERY_LOOKAHEAD + 1)) {
+    for (const person of state.items.slice(
+      state.index,
+      state.index + DISCOVERY_LOOKAHEAD + 1,
+    )) {
       const id = person.photos[0];
       if (!id || photos.requested.has(id)) continue;
       photos.requested.add(id);
       const source = photos.source(id);
       prefetchPhoto(source);
     }
-  }, [state.items, photos]);
+  }, [state.items, state.index, photos]);
   return { ...state, ...queue, photoSource: photos.source };
 }

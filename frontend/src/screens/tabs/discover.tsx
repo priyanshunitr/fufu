@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Modal, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@react-native-vector-icons/ionicons/static";
@@ -10,7 +10,7 @@ import {
   Notice,
   Loading,
 } from "../../components/ui";
-import { api, message } from "../../lib/api";
+import { message } from "../../lib/api";
 import { useDiscoveryQueue } from "../../features/dating/useDiscoveryQueue";
 import { SwipeCard } from "../../features/dating/SwipeCard";
 import { colors as c } from "../../theme";
@@ -18,29 +18,45 @@ export default function Discover() {
   const feed = useDiscoveryQueue();
   const refresh = feed.refresh;
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const busy = feed.reconsidering;
   const match = feed.matches[0];
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 4000);
+    return () => clearTimeout(timer);
+  }, [notice]);
   async function reconsider() {
-    if (busy || feed.pending || feed.failed) return;
-    setBusy(true);
+    setNotice("");
     setError("");
     try {
-      await api("/me/passes", { method: "DELETE" });
-      await refresh();
+      const restored = await feed.reconsider();
+      if (restored !== undefined)
+        setNotice(
+          restored
+            ? "Passed profiles are eligible again."
+            : feed.getSnapshot().hasMore
+              ? "Passes reset. Scroll for more profiles."
+              : "No additional profiles available right now.",
+        );
     } catch (err) {
       setError(message(err));
-    } finally {
-      setBusy(false);
     }
   }
-  const person = feed.items[0];
+  const person = feed.items[feed.index];
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <View style={styles.frame}>
         <AppHeader
           title="Discover"
           right={
-            <View style={{ flexDirection: "row" }}>
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              {person && (
+                <Text style={{ color: c.muted, fontSize: 14 }}>
+                  {feed.index + 1} of {feed.items.length}
+                  {feed.hasMore ? "+" : ""}
+                </Text>
+              )}
               <IconButton
                 icon="notifications-outline"
                 label="Notifications"
@@ -54,23 +70,29 @@ export default function Discover() {
             </View>
           }
         />
-        {!!(
-          error ||
-          feed.error ||
-          (feed.failed ? "A swipe could not be saved. Retry to continue." : "")
-        ) && (
+        {!!(error || feed.error || feed.failed) && (
           <View style={{ padding: 16, gap: 8 }}>
             <Notice
               text={
-                error ||
-                feed.error ||
-                (feed.failed
-                  ? "A swipe could not be saved. Retry to continue."
-                  : "")
+                feed.failed
+                  ? "Some swipes couldn't be saved. Try again to save them."
+                  : error || feed.error
               }
               error
             />
-            <Button title="Try again" secondary onPress={feed.retry} />
+            <Button
+              title="Try again"
+              secondary
+              onPress={
+                feed.failed
+                  ? feed.retry
+                  : error
+                    ? reconsider
+                    : feed.hasMore
+                      ? feed.retry
+                      : refresh
+              }
+            />
           </View>
         )}
         {feed.loading || (!person && feed.pending > 0) ? (
@@ -81,13 +103,13 @@ export default function Discover() {
           <SwipeCard
             key={person.id + ":" + person.photos.join(",")}
             profile={person}
-            onDecide={async (action) => {
-              if (!feed.decide(person, action)) throw new Error("Swipe paused");
-            }}
-            nextProfile={feed.items[1]}
+            onBrowse={feed.browse}
+            onDecide={feed.decide}
+            previousProfile={feed.items[feed.index - 1]}
+            nextProfile={feed.items[feed.index + 1]}
             imageSource={feed.photoSource}
-            disabled={feed.failed > 0 || busy}
-            reconsiderDisabled={feed.pending > 0 || feed.failed > 0}
+            disabled={busy}
+            reconsiderDisabled={feed.failed > 0}
             onReconsider={reconsider}
           />
         ) : !feed.error && !feed.failed ? (
@@ -110,12 +132,23 @@ export default function Discover() {
                 title="Reconsider passed profiles"
                 variant="text"
                 busy={busy}
-                disabled={feed.pending > 0 || feed.failed > 0}
+                disabled={feed.failed > 0}
                 onPress={reconsider}
               />
             </View>
           </ScrollView>
         ) : null}
+        {(busy || !!notice) && (
+          <View pointerEvents="none" style={styles.status}>
+            <Text accessibilityLiveRegion="polite" style={styles.statusText}>
+              {busy
+                ? feed.pending
+                  ? "Saving your swipes…"
+                  : "Checking passed profiles…"
+                : notice}
+            </Text>
+          </View>
+        )}
       </View>
       <Modal
         visible={!!match}
@@ -151,7 +184,23 @@ export default function Discover() {
 }
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.background },
-  frame: { flex: 1, width: "100%", maxWidth: 520, alignSelf: "center" },
+  frame: { flex: 1, width: "100%" },
+  status: {
+    position: "absolute",
+    top: 88,
+    left: 12,
+    right: 76,
+    alignItems: "flex-start",
+  },
+  statusText: {
+    color: "white",
+    backgroundColor: "rgba(33,26,29,0.92)",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    overflow: "hidden",
+    fontSize: 14,
+  },
   empty: {
     flexGrow: 1,
     alignItems: "center",

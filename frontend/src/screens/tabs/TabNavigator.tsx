@@ -6,7 +6,7 @@ import Profile from "./profile";
 const Tabs = createBottomTabNavigator();
 const components = { discover: Discover, communities: Communities, chats: Chats, profile: Profile };
 import { Redirect } from "../../navigation";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors as c } from "../../theme";
@@ -54,6 +54,7 @@ export default function TabNavigator() {
   return (
     <DatingOnboardingGate>
       <Tabs.Navigator
+        backBehavior={Platform.OS === "web" ? "fullHistory" : "firstRoute"}
         screenOptions={{
           headerShown: false,
           tabBarLabelPosition: "below-icon",
