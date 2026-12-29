@@ -21,6 +21,15 @@ const apiProxy: ProxyOptions = {
 };
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "react-native-web": ["react-native-web"],
+        },
+      },
+    },
+  },
   server: {
     host: "127.0.0.1", port: 8081, strictPort: true, cors: false,
     proxy: { "/api/v1/": apiProxy, "/health/": apiProxy },
