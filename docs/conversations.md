@@ -1,5 +1,7 @@
 # Conversations and account lifecycle
 
+**Chats → People you liked** reads existing sent likes from `GET /api/v1/me/likes?filter=sent`. Tap a profile to view it or choose **Message** to send an introduction. Profile details include `pending_like` for the viewer's own like before a conversation exists. Chats lists people with a conversation under **Messages** and paginates the two lists independently. Opening Chats creates no threads and requires no repeat likes.
+
 After liking an eligible profile, send one introduction with `POST /api/v1/me/likes/{user_id}/message`. The response includes the message `id` and conversation `match_id`. A reply **or** a like back opens chat for both people. A read receipt leaves the sender waiting. A mutual match is open from the start. Replying alone does not create a mutual match. Joining a community grants no messaging rights.
 
 The inbox and conversation details include `mutual` and a viewer-specific `phase`. While an introduction is unanswered the sender sees `waiting` and the recipient sees `reply`. Both see `open` after either unlocking action. An `ended` conversation stays read-only. A like back preserves the conversation ID and messages. Message creation takes `body` (1–2,000 characters) and `client_id` (UUID). Identical retries return the same server message. The message and in-app notification are committed together.

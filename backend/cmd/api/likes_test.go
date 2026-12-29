@@ -1,10 +1,48 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"sync"
 	"testing"
 )
+
+func TestChatsWithExistingLikes(t *testing.T) {
+	a, mail := fixture(t)
+	viewer, viewerID, _ := datingMember(t, a, mail, "viewer@example.test", "woman", []string{"man"})
+	discoveryFixtures(t, a, 3)
+	// Simulate decisions saved before introductions existed, with no threads.
+	_, err := a.DB.Exec(context.Background(), `INSERT INTO dating_actions(actor_id,target_id,action,created_at)
+		SELECT $1,id,'like',now()-interval '10 days' FROM users WHERE email LIKE 'card%@example.test'`, viewerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sent := items(t, a, "/me/likes?filter=sent", viewer)
+	if len(sent) != 3 || len(items(t, a, "/matches", viewer)) != 0 {
+		t.Fatal("expected three saved likes and no conversations")
+	}
+	for _, row := range sent {
+		if row.(map[string]any)["conversation_id"] != nil {
+			t.Fatal("listing an existing like created a conversation")
+		}
+	}
+	id := sent[0].(map[string]any)["id"].(string)
+	profile := func() map[string]any {
+		return expect(t, request(t, a, "GET", "/api/v1/dating-profiles/"+id, viewer, nil), 200)
+	}
+	if profile()["pending_like"] != true {
+		t.Fatal("existing like missing from profile")
+	}
+	first := expect(t, request(t, a, "POST", "/api/v1/me/likes/"+id+"/message", viewer, sendBody(1)), 201)
+	if profile()["pending_like"] != false {
+		t.Fatal("profile still offers a new introduction")
+	}
+	inbox := items(t, a, "/matches", viewer)
+	if len(inbox) != 1 || inbox[0].(map[string]any)["id"] != first["match_id"] {
+		t.Fatal("missing conversation after introduction")
+	}
+	expect(t, request(t, a, "POST", "/api/v1/matches/"+first["match_id"].(string)+"/messages", viewer, sendBody(2)), 400)
+}
 
 func sendBody(n int) map[string]string {
 	return map[string]string{"body": fmt.Sprintf("Hello %d", n), "client_id": fmt.Sprintf("12345678-1234-4234-8234-%012d", n)}

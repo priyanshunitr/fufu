@@ -10,6 +10,7 @@ export type DatingSettings = {
   show_communities: boolean;
 };
 export type DatingProfile = {
+  pending_like?: boolean;
   id: string;
   display_name: string;
   age: number;

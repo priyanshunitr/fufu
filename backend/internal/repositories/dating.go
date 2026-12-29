@@ -95,7 +95,12 @@ func Discovery(ctx context.Context, db DBTX, userID, after string) (*models.Page
 }
 
 func DatingProfile(ctx context.Context, db DBTX, userID, targetID string) (json.RawMessage, error) {
-	const query = `SELECT ` + datingJSON + datingFrom + ` WHERE u.id=$2 AND ` + datingVisible
+	// Only expose the viewer's own outstanding decision. An introduction or
+	// match already has a conversation and must not show another starter.
+	const query = `SELECT ` + datingJSON + ` || jsonb_build_object('pending_like',
+		EXISTS(SELECT FROM dating_actions WHERE actor_id=$1 AND target_id=u.id AND action='like')
+		AND NOT EXISTS(SELECT FROM matches m WHERE ` + pairMatch + `))` +
+		datingFrom + ` WHERE u.id=$2 AND ` + datingVisible
 	return one[json.RawMessage](db.QueryRow(ctx, query, userID, targetID))
 }
 
