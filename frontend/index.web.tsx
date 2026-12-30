@@ -22,7 +22,7 @@ style.textContent = `
   body {background: ${colors.surfaceContainer}}
   #root {
     display: flex;
-    max-width: 480px;
+    max-width: 1120px;
     margin-inline: auto;
     overflow: hidden;
     background: ${colors.background};

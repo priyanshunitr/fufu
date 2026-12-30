@@ -520,7 +520,7 @@ export const s = StyleSheet.create({
     width: "100%",
     alignSelf: "center",
     maxWidth: 808,
-    minHeight: 64,
+    minHeight: 78,
     paddingLeft: 20,
     paddingRight: 10,
     flexDirection: "row",

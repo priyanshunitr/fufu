@@ -472,6 +472,59 @@ test("vertical and diagonal touch gestures only browse, even after cancellation"
   assert.deepEqual(actions, [{ target_id: "2", action: "like" }]);
 });
 
+test("web navigation exposes active tabs and labeled profile controls", async (t) => {
+  const { page } = await discover(t);
+  await page.route("**/api/v1/interests", (route) =>
+    route.fulfill({ json: { items: [] } }),
+  );
+  const tab = (name) => page.getByRole("tab", { name, exact: true });
+  await tab("Likes").click();
+  await tab("Received").click();
+  assert.equal(await tab("Likes").getAttribute("aria-selected"), "true");
+  assert.equal(await tab("Received").getAttribute("aria-selected"), "true");
+  assert.equal(await tab("Sent").getAttribute("aria-selected"), "false");
+  await tab("Profile").click();
+  for (const name of ["Add photo", "Settings", "Edit profile", "Edit photos"]) {
+    await page.getByRole("button", { name, exact: true }).waitFor();
+  }
+});
+
+test("phone Discover fills the space between navigation bars and keeps the portrait visible in landscape", async (t) => {
+  const { page, actions, ready } = await discover(t, undefined, true);
+  const photo = page.getByLabel("Person 1, photo 1");
+  const portrait = await photo.boundingBox();
+  const viewport = page.viewportSize();
+  assert.equal(portrait.width, viewport.width);
+  assert.ok(portrait.height >= viewport.height * 0.8);
+  const like = await page.getByLabel("Like Person 1").boundingBox();
+  assert.ok(like.x > portrait.width * 0.8);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await ready(1);
+  await page.waitForFunction(() => {
+    const rect = document
+      .querySelector('[aria-label="Person 1, photo 1"]')
+      ?.getBoundingClientRect();
+    return rect && rect.width <= rect.height && rect.height < 390;
+  });
+  const landscape = await photo.boundingBox();
+  assert.ok(landscape.width <= landscape.height && landscape.height > 200);
+  for (const label of [
+    "Like Person 1",
+    "Pass on Person 1",
+    "View full profile",
+    "Reconsider passed profiles",
+    "Report or block",
+  ]) {
+    const box = await page.getByLabel(label).boundingBox();
+    assert.ok(box.width >= 44 && box.height >= 44 && box.x > 690);
+    assert.ok(
+      box.y >= landscape.y &&
+        box.y + box.height <= landscape.y + landscape.height,
+    );
+  }
+  assert.deepEqual(actions, []);
+});
+
 test("wheel paging, profile details and Back keep the selected profile and right-side actions", async (t) => {
   const { page, ready, actions } = await discover(t);
   await page.mouse.move(500, 360);
@@ -482,8 +535,20 @@ test("wheel paging, profile details and Back keep the selected profile and right
   await page.mouse.wheel(0, 120);
   await ready(2);
   const photo = await page.getByLabel("Person 2, photo 1").boundingBox();
-  assert.equal(photo.width, 480);
-  assert.equal(photo.height, 880 - 64 - 80);
+  const nav = await page
+    .getByRole("tab", { name: "Discover", exact: true })
+    .boundingBox();
+  const detail = await page
+    .getByRole("button", { name: "Open profile", exact: true })
+    .boundingBox();
+  const screen = page.viewportSize();
+  assert.ok(photo.x >= nav.x + nav.width && photo.x - nav.x - nav.width < 40);
+  assert.ok(photo.width >= screen.width * 0.45);
+  assert.ok(
+    detail.x >= photo.x + photo.width && detail.x - photo.x - photo.width < 40,
+  );
+  assert.equal(photo.y + photo.height, screen.height);
+  assert.ok(photo.y < 100);
   for (const label of [
     "Like Person 2",
     "Pass on Person 2",

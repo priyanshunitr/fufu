@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
-import { Modal, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Platform,
+  useWindowDimensions,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { router } from "../../navigation";
@@ -15,6 +23,7 @@ import { useDiscoveryQueue } from "../../features/dating/useDiscoveryQueue";
 import { SwipeCard } from "../../features/dating/SwipeCard";
 import { colors as c } from "../../theme";
 export default function Discover() {
+  const { width } = useWindowDimensions();
   const feed = useDiscoveryQueue();
   const refresh = feed.refresh;
   const [error, setError] = useState("");
@@ -48,11 +57,18 @@ export default function Discover() {
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <View style={styles.frame}>
         <AppHeader
-          title="Discover"
+          title={Platform.OS === "web" && width >= 880 ? "Discover" : undefined}
           right={
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               {person && (
-                <Text style={{ color: c.muted, fontSize: 14 }}>
+                <Text
+                  style={{
+                    color: c.muted,
+                    fontSize: 14,
+                    fontWeight: "600",
+                    marginRight: 6,
+                  }}
+                >
                   {feed.index + 1} of {feed.items.length}
                   {feed.hasMore ? "+" : ""}
                 </Text>
@@ -71,7 +87,17 @@ export default function Discover() {
           }
         />
         {!!(error || feed.error || feed.failed) && (
-          <View style={{ padding: 16, gap: 8 }}>
+          <View
+            style={{
+              padding: 16,
+              gap: 8,
+              width: "100%",
+              maxWidth: 520,
+              alignSelf: "center",
+              flex: person ? undefined : 1,
+              justifyContent: "center",
+            }}
+          >
             <Notice
               text={
                 feed.failed
@@ -122,12 +148,13 @@ export default function Discover() {
               Try a wider age range or check back later for more people. You can
               also revisit profiles you passed.
             </Text>
-            <View style={{ width: "100%", maxWidth: 320, gap: 4 }}>
+            <View style={{ width: "100%", maxWidth: 320, gap: 8 }}>
               <Button
                 title="Discovery settings"
+                variant="accent"
                 onPress={() => router.push("/dating-settings")}
               />
-              <Button title="Check again" variant="text" onPress={refresh} />
+              <Button title="Check again" secondary onPress={refresh} />
               <Button
                 title="Reconsider passed profiles"
                 variant="text"
@@ -164,6 +191,7 @@ export default function Discover() {
               You and {match?.name} liked each other.
             </Text>
             <Button
+              variant="accent"
               title="Send a message"
               onPress={() => {
                 const id = match?.id;
@@ -206,21 +234,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
+    width: "100%",
+    maxWidth: 460,
+    alignSelf: "center",
     gap: 16,
   },
   pulse: {
     width: 64,
     height: 64,
     borderRadius: 20,
-    backgroundColor: c.sage,
+    backgroundColor: c.orange,
     alignItems: "center",
     justifyContent: "center",
   },
   title: {
-    fontSize: 24,
+    fontSize: 28,
+    letterSpacing: -0.9,
     lineHeight: 32,
     textAlign: "center",
-    fontWeight: "400",
+    fontWeight: "700",
     color: c.ink,
   },
   copy: { fontSize: 16, lineHeight: 24, textAlign: "center", color: c.muted },
@@ -231,8 +263,8 @@ const styles = StyleSheet.create({
     padding: 28,
   },
   matchCard: {
-    backgroundColor: c.surfaceContainer,
-    borderRadius: 28,
+    backgroundColor: c.card,
+    borderRadius: 20,
     padding: 28,
     gap: 24,
     alignSelf: "center",
@@ -241,7 +273,7 @@ const styles = StyleSheet.create({
   },
   matchTitle: {
     fontSize: 28,
-    fontWeight: "400",
+    fontWeight: "700",
     color: c.primary,
     letterSpacing: 0,
   },
