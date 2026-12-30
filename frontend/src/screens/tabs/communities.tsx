@@ -1,9 +1,18 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  useWindowDimensions,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { router } from "../../navigation";
 import {
   Screen,
+  EmptyState,
+  SectionTabs,
   AppHeader,
   Button,
   Notice,
@@ -15,18 +24,22 @@ import { useResource } from "../../lib/useResource";
 import { usePaged } from "../../lib/usePaged";
 import { Community, Post } from "../../features/community/types";
 import { PostCard } from "../../features/community/components";
-import { colors as c } from "../../theme";
+import { colors as c, type } from "../../theme";
 const categoryIcons: Record<string, IconName> = {
   developers: "code-slash",
   designers: "color-palette",
   photography: "camera",
   music: "musical-notes",
   gaming: "game-controller",
-  sports: "fitness",
+  sports: "basketball",
 };
 export default function Communities() {
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = width < 380 || fontScale > 1.15;
   const [explore, setExplore] = useState(true);
-  const directory = useResource<Page<Community>>("/communities", { live: true });
+  const directory = useResource<Page<Community>>("/communities", {
+    live: true,
+  });
   const [filter, setFilter] = useState("");
   const feed = usePaged<Post>(
     explore ? null : "/feed" + (filter ? "?community_id=" + filter : ""),
@@ -41,72 +54,92 @@ export default function Communities() {
       onRefresh={refresh}
       refreshing={explore ? directory.loading : feed.loading}
     >
-      <View style={styles.tabs}>
-        {["Explore", "For you"].map((label, i) => (
-          <Pressable
-            accessibilityRole="tab"
-            accessibilityState={{ selected: explore === (i === 0) }}
-            key={label}
-            style={[styles.tab, explore === (i === 0) && styles.selected]}
-            onPress={() => {
-              setExplore(i === 0);
-              void refresh();
-            }}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                explore === (i === 0) && { color: c.primary },
-              ]}
-            >
-              {label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <SectionTabs
+        labels={["Communities", "For you"]}
+        selected={explore ? 0 : 1}
+        select={(i) => {
+          setExplore(i === 0);
+          void refresh();
+        }}
+      />
       {explore ? (
         <>
-          <Text style={styles.title}>Communities</Text>
-          <Text style={styles.subtitle}>
-            Join a conversation about something you enjoy.
-          </Text>
           <Notice text={directory.error} error />
+          {!!directory.error && (
+            <Button title="Retry" secondary onPress={refresh} />
+          )}
           {directory.loading && <Loading />}
-          <View style={styles.grid}>
-            {directory.data?.items.map((item) => (
-              <Pressable
-                key={item.id}
-                accessibilityRole="button"
-                accessibilityLabel={"Open " + item.name}
-                onPress={() => router.push("/community/" + item.id)}
-                style={({ pressed }) => [
-                  styles.tile,
-                  {
-                    backgroundColor: c.surfaceContainer,
-                    opacity: pressed ? 0.8 : 1,
-                  },
-                ]}
+          {!directory.loading &&
+            !directory.error &&
+            !directory.data?.items.length && (
+              <EmptyState
+                title="No communities yet"
+                detail="Check back soon to find a group to join."
+                icon="people-outline"
               >
-                <Ionicons
-                  name={categoryIcons[item.slug] ?? "people"}
-                  color={c.primary}
-                  size={28}
-                />
-                <View style={{ gap: 7 }}>
-                  <Text style={styles.tileTitle}>{item.name}</Text>
-                  <Text style={styles.tileSub}>
-                    {item.joined ? "Joined · " : ""}
-                    {item.member_count} members
-                  </Text>
-                </View>
-                <Ionicons
-                  name="arrow-forward"
-                  size={20}
-                  color={c.primary}
-                  style={{ position: "absolute", top: 17, right: 14 }}
-                />
-              </Pressable>
-            ))}
+                <Button title="Check again" secondary onPress={refresh} />
+              </EmptyState>
+            )}
+          <View style={styles.grid}>
+            {directory.data?.items.map((item, index) => {
+              const [background, ink, art] = palette[index % palette.length];
+              return (
+                <Pressable
+                  key={item.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={"Open " + item.name}
+                  accessibilityHint={
+                    (item.joined ? "Joined, " : "") +
+                    item.member_count +
+                    " members"
+                  }
+                  onPress={() => router.push("/community/" + item.id)}
+                  style={({ pressed }) => [
+                    styles.tile,
+                    narrow && styles.compact,
+                    {
+                      backgroundColor: background,
+                      opacity: pressed ? 0.8 : 1,
+                    },
+                  ]}
+                >
+                  <View pointerEvents="none" style={!narrow && styles.art}>
+                    <Ionicons
+                      name={categoryIcons[item.slug] ?? "people"}
+                      color={art}
+                      size={narrow ? 44 : 72}
+                    />
+                  </View>
+                  <View style={narrow ? styles.trailing : styles.top}>
+                    {item.joined && !narrow ? (
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={22}
+                        color={ink}
+                        accessibilityLabel="Joined"
+                      />
+                    ) : (
+                      <View />
+                    )}
+                    <Ionicons
+                      name="arrow-up"
+                      size={20}
+                      color={ink}
+                      style={{ transform: [{ rotate: "45deg" }] }}
+                    />
+                  </View>
+                  <View style={{ gap: 3, ...(narrow ? { flex: 1 } : {}) }}>
+                    <Text style={[styles.tileTitle, { color: ink }]}>
+                      {item.name}
+                    </Text>
+                    <Text style={[styles.tileSub, { color: ink }]}>
+                      {item.joined ? "Joined · " : ""}
+                      {item.member_count} members
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
           <Button
             title="See your community feed"
@@ -151,17 +184,18 @@ export default function Communities() {
           </ScrollView>
           <Notice text={feed.error} error />
           {feed.loading && <Loading />}
-          {!feed.loading && !feed.items.length && (
-            <View style={{ paddingVertical: 35, gap: 16 }}>
-              <Text style={styles.title}>Make the first move</Text>
-              <Text style={styles.subtitle}>
-                Join a community and start a discussion.
-              </Text>
+          {!!feed.error && <Button title="Retry" onPress={refresh} secondary />}
+          {!feed.loading && !feed.error && !feed.items.length && (
+            <EmptyState
+              icon="chatbubbles-outline"
+              title="No posts here yet"
+              detail="Join a community to see its discussions here."
+            >
               <Button
                 title="Explore communities"
                 onPress={() => setExplore(true)}
               />
-            </View>
+            </EmptyState>
           )}
           {feed.items.map((p) => (
             <PostCard key={p.id} post={p} refresh={feed.refresh} />
@@ -179,44 +213,56 @@ export default function Communities() {
     </Screen>
   );
 }
+
+const palette = [
+  [c.ink, "white", c.orange],
+  [c.orange, c.ink, c.ink],
+  ["#FFE5CF", c.ink, "#AC4100"],
+  ["#F1EFEA", c.ink, c.ink],
+  ["#FFB870", c.ink, c.ink],
+  ["#282724", "white", "#FFAF6C"],
+];
 const styles = StyleSheet.create({
-  tabs: {
-    flexDirection: "row",
-    borderBottomWidth: 1,
-    borderBottomColor: c.line,
-    marginBottom: 3,
-  },
-  tab: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 48,
-  },
-  selected: { borderBottomWidth: 3, borderBottomColor: c.primary },
-  tabText: { fontSize: 14, fontWeight: "500", color: c.muted },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: "400", color: c.ink },
-  subtitle: { color: c.muted, fontSize: 15, lineHeight: 22, marginTop: -7 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12, paddingTop: 4 },
   tile: {
-    width: "48%",
+    flexBasis: "46%",
     flexGrow: 1,
-    minHeight: 144,
-    borderRadius: 12,
-    padding: 16,
+    maxWidth: 244,
+    minHeight: 180,
     justifyContent: "space-between",
+    overflow: "hidden",
+    padding: 14,
+    borderRadius: 16,
   },
-  tileTitle: {
-    color: c.ink,
-    fontWeight: "500",
-    fontSize: 16,
-    lineHeight: 24,
+  compact: {
+    flexBasis: "100%",
+    minHeight: 90,
+    maxWidth: "100%",
+    flexDirection: "row",
+    gap: 16,
+    alignItems: "center",
+    paddingRight: 44,
   },
-  tileSub: { color: c.muted, fontSize: 12 },
+  trailing: { position: "absolute", right: 16, alignSelf: "center" },
+  art: {
+    position: "absolute",
+    top: 28,
+    alignSelf: "center",
+    transform: [{ rotate: "-12deg" }],
+  },
+  top: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 70,
+  },
+  tileTitle: { ...type.section, fontSize: 17 },
+  tileSub: { fontSize: 13, lineHeight: 18, fontWeight: "500" },
   chip: {
-    borderWidth: 1,
+    minHeight: 44,
+    borderBottomWidth: 1,
     borderColor: c.line,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+    paddingHorizontal: 12,
+    justifyContent: "center",
     borderRadius: 8,
   },
 });

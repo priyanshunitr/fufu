@@ -1,6 +1,12 @@
 import { useCallback, useState } from "react";
 import { router, useFocusEffect } from "../../navigation";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import {
   Screen,
@@ -17,11 +23,13 @@ import { useAuth } from "../../features/auth/AuthProvider";
 import { Avatar } from "../../features/dating/Avatar";
 import { api, message, Page } from "../../lib/api";
 import { useResource } from "../../lib/useResource";
-import { colors as c } from "../../theme";
+import { colors as c, type } from "../../theme";
 export default function Profile() {
   const { user, refresh, signOut } = useAuth();
   const catalog = useResource<Page<{ id: string; name: string }>>("/interests");
-  const photos = useResource<Page<{ id: string }>>("/me/photos", { live: true });
+  const photos = useResource<Page<{ id: string }>>("/me/photos", {
+    live: true,
+  });
   useFocusEffect(
     useCallback(() => {
       void refresh().catch(() => {});
@@ -82,50 +90,63 @@ export default function Profile() {
   return (
     <Screen title="Profile" header={<AppHeader title="Profile" />}>
       <View style={styles.hero}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Edit profile photos"
-          onPress={() => router.push("/photos")}
-          style={styles.ring}
-        >
-          <Avatar photoID={photos.data?.items[0]?.id} size={96} />
-          <View style={styles.editBadge}>
-            <Ionicons name="camera" size={20} color="white" />
+        <View style={styles.identity}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Edit profile photos"
+            onPress={() => router.push("/photos")}
+            style={styles.ring}
+          >
+            {photos.loading ? (
+              <ActivityIndicator
+                color={c.ember}
+                accessibilityLabel="Loading photos"
+              />
+            ) : (
+              <Avatar photoID={photos.data?.items[0]?.id} size={86} />
+            )}
+            <View style={styles.editBadge}>
+              <Ionicons name="camera" size={18} color={c.ink} />
+            </View>
+          </Pressable>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={styles.name}>
+              {user?.display_name}
+              {age !== null ? ", " + age : ""}
+            </Text>
+            <Text style={styles.email}>{user?.email}</Text>
           </View>
-        </Pressable>
-        <Text style={styles.name}>
-          {user?.display_name}
-          {age !== null ? ", " + age : ""}
-        </Text>
-        <Text style={styles.email}>{user?.email}</Text>
+        </View>
+        {!photos.loading && !photos.error && !photos.data?.items.length && (
+          <Text style={s.body}>Add a photo to appear in Discover.</Text>
+        )}
+        {!!photos.error && (
+          <Button title="Retry photos" secondary onPress={photos.refresh} />
+        )}
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="Settings"
             onPress={() => router.push("/account")}
             style={styles.action}
           >
-            <View style={styles.circle}>
-              <Ionicons name="settings" size={26} color={c.muted} />
-            </View>
+            <Ionicons name="settings-outline" size={20} color={c.ink} />
             <Text style={styles.actionLabel}>Settings</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="Add photo"
             onPress={() => router.push("/photos")}
             style={styles.action}
           >
-            <View
-              style={[
-                styles.circle,
-                { backgroundColor: c.primary, width: 54, height: 54 },
-              ]}
-            >
-              <Ionicons name="add" size={26} color="white" />
-            </View>
+            <Ionicons name="add" size={22} color={c.ink} />
             <Text style={styles.actionLabel}>Add photo</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="Edit profile"
+            accessibilityState={{ expanded: editing }}
+            aria-expanded={editing}
             onPress={() => {
               if (!editing) {
                 setName(user?.display_name ?? "");
@@ -134,11 +155,9 @@ export default function Profile() {
               }
               setEditing(!editing);
             }}
-            style={styles.action}
+            style={[styles.action, { backgroundColor: c.orange }]}
           >
-            <View style={styles.circle}>
-              <Ionicons name="pencil" size={25} color={c.muted} />
-            </View>
+            <Ionicons name="pencil" size={19} color={c.ink} />
             <Text style={styles.actionLabel}>Edit profile</Text>
           </Pressable>
         </View>
@@ -184,6 +203,7 @@ export default function Profile() {
         </Card>
       )}
       <View style={styles.menu}>
+        <Text style={styles.section}>Dating</Text>
         <MenuRow
           icon="options-outline"
           title="Discovery settings"
@@ -195,6 +215,7 @@ export default function Profile() {
           title="Edit photos"
           onPress={() => router.push("/photos")}
         />
+        <Text style={styles.section}>Community</Text>
         <MenuRow
           icon="document-text-outline"
           title="Your posts"
@@ -205,6 +226,7 @@ export default function Profile() {
           title="Your replies"
           onPress={() => router.push("/my-replies")}
         />
+        <Text style={styles.section}>Account</Text>
         <MenuRow
           icon="notifications-outline"
           title="Notification preferences"
@@ -223,6 +245,7 @@ export default function Profile() {
             onPress={() => router.push("/admin")}
           />
         )}
+        <Text style={styles.section}>Help & privacy</Text>
         <MenuRow
           icon="book-outline"
           title="Community rules"
@@ -253,13 +276,15 @@ export default function Profile() {
     </Screen>
   );
 }
+
 const styles = StyleSheet.create({
-  hero: { alignItems: "center", paddingTop: 12, gap: 13 },
+  hero: { gap: 22, paddingTop: 6 },
+  identity: { flexDirection: "row", alignItems: "center", gap: 18 },
   ring: {
-    borderWidth: 1,
-    borderColor: c.line,
-    borderRadius: 78,
-    padding: 5,
+    width: 88,
+    minHeight: 88,
+    alignItems: "center",
+    justifyContent: "center",
   },
   editBadge: {
     position: "absolute",
@@ -268,57 +293,38 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: c.primary,
+    backgroundColor: c.orange,
     borderWidth: 3,
-    borderColor: "white",
+    borderColor: c.background,
     alignItems: "center",
     justifyContent: "center",
   },
-  name: { fontSize: 24, fontWeight: "400", color: c.ink, textAlign: "center" },
-  email: { fontSize: 13, color: c.muted },
-  actions: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-around",
-    width: "100%",
-    paddingVertical: 18,
+  name: {
+    ...type.headline,
+    fontSize: 27,
+    lineHeight: 33,
+    color: c.ink,
+    letterSpacing: -1,
   },
-  action: { alignItems: "center", gap: 10, minWidth: 88 },
-  circle: {
-    borderRadius: 40,
-    width: 54,
-    height: 54,
+  email: { fontSize: 15, lineHeight: 21, color: c.muted },
+  actions: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
+  action: {
+    flexGrow: 1,
+    flexBasis: 86,
+    paddingVertical: 12,
+    gap: 6,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
     backgroundColor: c.soft,
-    alignItems: "center",
-    justifyContent: "center",
   },
   actionLabel: {
-    color: c.muted,
-    fontSize: 12,
-    fontWeight: "500",
+    fontSize: 14,
+    fontWeight: "700",
+    letterSpacing: -0.3,
+    color: c.ink,
+    textAlign: "center",
   },
-  section: { fontSize: 16, color: c.ink, fontWeight: "500" },
-  interest: {
-    borderWidth: 1,
-    borderColor: c.line,
-    borderRadius: 25,
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-  },
-  menu: {
-    borderWidth: 1,
-    borderColor: c.line,
-    borderRadius: 12,
-    backgroundColor: c.card,
-    overflow: "hidden",
-  },
-  prompt: {
-    flexDirection: "row",
-    gap: 13,
-    padding: 18,
-    borderRadius: 14,
-    backgroundColor: c.sage,
-  },
-  promptTitle: { fontWeight: "700", fontSize: 15, color: c.ink },
-  promptCopy: { fontSize: 13, color: c.muted, lineHeight: 20 },
+  section: { ...type.section, color: c.ink, marginTop: 18, marginBottom: 6 },
+  menu: { paddingBottom: 12 },
 });
