@@ -4,6 +4,7 @@
   "main": "index.js",
   "dependencies": {
     "@d11/react-native-fast-image": "8.13.0",
+    "@fontsource-variable/dm-sans": "^6.0.1",
     "@react-native-vector-icons/ionicons": "14.0.0",
     "@react-navigation/bottom-tabs": "7.22.0",
     "@react-navigation/native": "7.5.2",
