@@ -33,7 +33,12 @@ export function Avatar({
       {id ? (
         <Image
           source={photoSource(id)}
-          style={{ width: size, height: size }}
+          style={{
+            position: "absolute",
+            top: 0,
+            width: size,
+            height: size * 1.15,
+          }}
           contentFit="cover"
           cachePolicy="none"
         />

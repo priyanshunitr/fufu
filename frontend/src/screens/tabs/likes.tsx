@@ -1,20 +1,30 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  useWindowDimensions,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { Introduction } from "../../features/chat/Introduction";
 import { LikeProfile } from "../../features/dating/types";
 import {
   AppHeader,
+  EmptyState,
+  IconButton,
+  SectionTabs,
   Button,
   Loading,
   Notice,
   Screen,
 } from "../../components/ui";
-import { Avatar } from "../../features/dating/Avatar";
-import { api, message } from "../../lib/api";
+import { Image } from "../../platform/Image";
+import { LinearGradient } from "../../platform/Gradient";
+import { api, message, photoSource } from "../../lib/api";
 import { usePaged } from "../../lib/usePaged";
 import { router } from "../../navigation";
-import { colors as c } from "../../theme";
+import { colors as c, type } from "../../theme";
 
 const filters = ["sent", "received", "matches"] as const;
 type Filter = (typeof filters)[number];
@@ -29,23 +39,11 @@ export default function Likes() {
   const [revision, setRevision] = useState(0);
   return (
     <Screen title="Likes" header={<AppHeader title="Likes" />}>
-      <View accessibilityRole="tablist" style={styles.tabs}>
-        {filters.map((tab) => (
-          <Pressable
-            key={tab}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: filter === tab }}
-            onPress={() => setFilter(tab)}
-            style={[styles.tab, filter === tab && styles.selected]}
-          >
-            <Text
-              style={[styles.label, filter === tab && { color: c.primary }]}
-            >
-              {tab[0].toUpperCase() + tab.slice(1)}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <SectionTabs
+        labels={["Sent", "Received", "Matches"]}
+        selected={filters.indexOf(filter)}
+        select={(index) => setFilter(filters[index])}
+      />
       <LikeList
         key={filter + revision}
         filter={filter}
@@ -56,6 +54,8 @@ export default function Likes() {
 }
 
 function LikeList({ filter, reset }: { filter: Filter; reset: () => void }) {
+  const { width, fontScale } = useWindowDimensions();
+  const single = width < 360 || fontScale > 1.3;
   const list = usePaged<LikeProfile>("/me/likes?filter=" + filter);
   const [recipient, setRecipient] = useState<LikeProfile | null>(null);
   const [error, setError] = useState("");
@@ -84,10 +84,9 @@ function LikeList({ filter, reset }: { filter: Filter; reset: () => void }) {
   const problem = error || list.error;
   return (
     <>
-      {filter === "sent" && list.items.length > 0 && (
+      {filter === "sent" && list.items.some((p) => !p.conversation_id) && (
         <Text style={styles.hint}>
-          Send one introduction. You can keep chatting as soon as they reply or
-          like you back.
+          Send one message. Chat freely after a reply or a like back.
         </Text>
       )}
       {problem && (
@@ -104,78 +103,121 @@ function LikeList({ filter, reset }: { filter: Filter; reset: () => void }) {
       )}
       {list.loading && <Loading />}
       {!list.loading && !problem && !list.items.length && (
-        <View style={styles.empty}>
-          <Ionicons name="heart-outline" size={38} color={c.primary} />
-          <Text style={[styles.hint, { textAlign: "center" }]}>
-            {empty[filter]}
-          </Text>
+        <EmptyState
+          icon="heart-outline"
+          title={
+            filter === "matches"
+              ? "No matches yet"
+              : filter === "received"
+                ? "No likes yet"
+                : "No likes sent yet"
+          }
+          detail={empty[filter]}
+        >
           <Button
             title="Discover people"
-            secondary
             onPress={() => router.navigate("/discover")}
           />
-        </View>
+        </EmptyState>
       )}
-      {list.items.map((p) => (
-        <View key={p.id} style={styles.row}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={"View " + p.display_name + "'s profile"}
-            style={styles.person}
-            onPress={() => router.push("/dating-profile/" + p.id)}
+      <View style={styles.grid}>
+        {list.items.map((p) => (
+          <View
+            key={p.id}
+            style={[styles.row, single && { width: "100%", maxWidth: 340 }]}
           >
-            <Avatar photoID={p.photo_id ?? undefined} size={58} />
-            <Text numberOfLines={1} style={styles.name}>
-              {p.display_name}{" "}
-              <Text style={{ fontWeight: "400" }}>{p.age}</Text>
-            </Text>
-            <Ionicons name="chevron-forward" color={c.muted} size={20} />
-          </Pressable>
-          <View style={styles.actions}>
-            {p.conversation_id ? (
-              <View style={{ flex: 1 }}>
-                <Button
-                  title="Open chat"
-                  secondary={filter === "received"}
-                  onPress={() => router.push("/chat/" + p.conversation_id)}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={"View " + p.display_name + "'s profile"}
+              style={styles.person}
+              onPress={() => router.push("/dating-profile/" + p.id)}
+            >
+              {p.photo_id ? (
+                <Image
+                  source={photoSource(p.photo_id)}
+                  style={StyleSheet.absoluteFill}
+                  contentFit="cover"
+                  cachePolicy="none"
                 />
-              </View>
-            ) : filter === "sent" ? (
-              <>
-                <View style={{ flex: 1 }}>
+              ) : (
+                <Ionicons name="person" size={48} color="white" />
+              )}
+              <LinearGradient
+                pointerEvents="none"
+                colors={["transparent", "rgba(0,0,0,0.87)"]}
+                style={styles.shade}
+              />
+              <Text numberOfLines={1} style={styles.name}>
+                {p.display_name}{" "}
+                <Text style={{ fontWeight: "400" }}>{p.age}</Text>
+              </Text>
+            </Pressable>
+            <View
+              style={[
+                styles.actions,
+                filter === "received" && p.conversation_id
+                  ? { flexDirection: "column", alignItems: "stretch", gap: 6 }
+                  : null,
+              ]}
+            >
+              {p.conversation_id ? (
+                <View
+                  style={
+                    filter === "received" && p.conversation_id
+                      ? undefined
+                      : { flex: 1 }
+                  }
+                >
                   <Button
-                    title="Message"
-                    disabled={busy}
-                    onPress={() => setRecipient(p)}
+                    title="Open chat"
+                    secondary={filter === "received"}
+                    onPress={() => router.push("/chat/" + p.conversation_id)}
                   />
                 </View>
-                <Button
-                  title="Undo like"
-                  variant="text"
+              ) : filter === "sent" ? (
+                <>
+                  <View style={{ flex: 1 }}>
+                    <Button
+                      title="Message"
+                      disabled={busy}
+                      onPress={() => setRecipient(p)}
+                    />
+                  </View>
+                  <IconButton
+                    icon="heart-dislike-outline"
+                    label="Undo like"
+                    disabled={busy}
+                    onPress={() => void decide(p, "undo")}
+                  />
+                </>
+              ) : (
+                <IconButton
+                  icon="close"
+                  label="Pass"
                   disabled={busy}
-                  onPress={() => void decide(p, "undo")}
+                  onPress={() => void decide(p, "pass")}
                 />
-              </>
-            ) : (
-              <Button
-                title="Pass"
-                secondary
-                disabled={busy}
-                onPress={() => void decide(p, "pass")}
-              />
-            )}
-            {filter === "received" && (
-              <View style={{ flex: 1 }}>
-                <Button
-                  title="Like back"
-                  disabled={busy}
-                  onPress={() => void decide(p, "like")}
-                />
-              </View>
-            )}
+              )}
+              {filter === "received" && (
+                <View
+                  style={
+                    filter === "received" && p.conversation_id
+                      ? undefined
+                      : { flex: 1 }
+                  }
+                >
+                  <Button
+                    title="Like back"
+                    variant="accent"
+                    disabled={busy}
+                    onPress={() => void decide(p, "like")}
+                  />
+                </View>
+              )}
+            </View>
           </View>
-        </View>
-      ))}
+        ))}
+      </View>
       {list.next && (
         <Button
           title="Show more"
@@ -200,26 +242,25 @@ function LikeList({ filter, reset }: { filter: Filter; reset: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  tabs: { flexDirection: "row", borderBottomWidth: 1, borderColor: c.line },
-  tab: {
-    flex: 1,
+  grid: { flexDirection: "row", flexWrap: "wrap", columnGap: "4%", rowGap: 18 },
+  hint: { ...type.body, color: c.muted },
+  row: { width: "48%", maxWidth: 235, gap: 8 },
+  person: {
+    borderRadius: 16,
+    aspectRatio: 0.83,
+    overflow: "hidden",
+    backgroundColor: c.muted,
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 48,
-    borderBottomWidth: 3,
-    borderColor: "transparent",
   },
-  selected: { borderColor: c.primary },
-  label: { fontSize: 15, fontWeight: "600", color: c.muted },
-  hint: { fontSize: 15, lineHeight: 22, color: c.muted },
-  empty: { padding: 32, gap: 18, alignItems: "center" },
-  row: {
-    gap: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: c.line,
-    paddingBottom: 18,
+  shade: { position: "absolute", bottom: 0, width: "100%", height: "46%" },
+  name: {
+    ...type.title,
+    color: "white",
+    position: "absolute",
+    left: 12,
+    bottom: 12,
+    right: 10,
   },
-  person: { flexDirection: "row", alignItems: "center", gap: 12 },
-  name: { flex: 1, fontSize: 19, fontWeight: "600", color: c.ink },
-  actions: { flexDirection: "row", gap: 10, alignItems: "center" },
+  actions: { flexDirection: "row", alignItems: "center", gap: 2 },
 });
