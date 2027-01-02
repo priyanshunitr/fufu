@@ -13,7 +13,7 @@ import { Brand, Button, Field, IconButton, Notice } from "../components/ui";
 import { api, message } from "../lib/api";
 import { useResource } from "../lib/useResource";
 import { AuthOptions, useAuth } from "../features/auth/AuthProvider";
-import { colors as c } from "../theme";
+import { colors as c, type } from "../theme";
 export default function SignIn() {
   const { user, signIn, signInWithPassword, error: connectionError } = useAuth();
   const options = useResource<AuthOptions>("/auth/options");
@@ -137,10 +137,11 @@ export default function SignIn() {
               )}
               <Notice text={error || connectionError || options.error} error />
               {options.error ? (
-                <Button title="Reconnect" onPress={options.refresh} />
+                <Button title="Reconnect" variant="accent" onPress={options.refresh} />
               ) : (
                 <Button
                   title={needsPassword ? (register ? "Create account" : "Sign in") : sent ? "Verify and continue" : "Continue"}
+                  variant="accent"
                   busy={busy || options.loading}
                   disabled={!email.trim() || (needsPassword && !password) || (sent && code.length !== 6)}
                   onPress={submit}
@@ -214,10 +215,10 @@ export default function SignIn() {
 const styles = StyleSheet.create({
   page: { flexGrow: 1, padding: 24, justifyContent: "center", maxWidth: 480, width: "100%", alignSelf: "center", gap: 32 },
   hero: { alignItems: "flex-start", gap: 16, paddingTop: 24 },
-  headline: { fontSize: 32, lineHeight: 40, color: c.ink, fontWeight: "400" },
+  headline: { ...type.headline, color: c.ink },
   tagline: { color: c.muted, fontSize: 16, lineHeight: 24 },
   form: { gap: 20 },
-  formTitle: { color: c.ink, fontSize: 22, lineHeight: 28, fontWeight: "400" },
+  formTitle: { ...type.title, color: c.ink },
   copy: { color: c.muted, lineHeight: 20, fontSize: 14 },
   legal: { fontSize: 12, lineHeight: 18, color: c.muted, textAlign: "center" },
   links: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 16 },
