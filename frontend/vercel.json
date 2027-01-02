@@ -1,7 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "outputDirectory": "public",
+  "git": {
+    "deploymentEnabled": { "**": false, "main": true }
+  },
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build:vercel",
+  "outputDirectory": "dist",
   "regions": ["sin1"],
   "rewrites": [
     { "source": "/api/v1/:path*", "destination": "/api/proxy" },

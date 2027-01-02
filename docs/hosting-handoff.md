@@ -4,17 +4,17 @@ The [web app](https://fufu-web-xi.vercel.app) runs on Vercel. The Go API remains
 
 ## Vercel production
 
-The Vercel project is `fufu-web`. Deployments are manual. To publish a new frontend from the repository root, use a signed-in Vercel CLI and Node.js 24.
+The Vercel project `fufu-web` builds production from pushes to `priyanshunitr/fufu` on `main`. Keep Git deployments enabled, set the project root to `frontend` and use Node.js 24. The branch rules in `frontend/vercel.json` limit automatic builds to `main`.
+
+To reproduce the production build locally from the repository root, run:
 
 ```powershell
 cd frontend
 npm ci
 npm run build:vercel
-npx vercel deploy --cwd ./vercel --project fufu-web --prod --dry
-npx vercel deploy --cwd ./vercel --project fufu-web --prod
 ```
 
-Review the dry run before publishing. Only the generated static files under `public/`, the proxy in `api/` and `vercel.json` should be uploaded. Do not put database credentials, cloud keys or native signing files in this directory.
+Vercel serves the generated `frontend/dist/` directory and runs `frontend/api/proxy.mjs` as a function. Check the production deployment's commit against GitHub after a push. Keep database credentials, cloud keys and native signing files out of the web build.
 
 The proxy checks browser origins before forwarding requests to the fixed Render API. It forwards the session cookie, CSRF token and request body, and disables response caching. The website uses the same API as Android. No extra Render origin entry is required for this proxy. After deployment check [API readiness](https://fufu-web-xi.vercel.app/health/ready) and reload [sign-in](https://fufu-web-xi.vercel.app/sign-in). The generic hosting instructions below apply to other hosts that pass the original browser origin through.
 

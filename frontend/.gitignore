@@ -6,6 +6,7 @@ node_modules/
 # Web build outputs
 dist/
 /fufu-web.zip
+/.vercel/
 /vercel/public/
 /vercel/.vercel/
 

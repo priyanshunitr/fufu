@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import proxy from "../vercel/api/proxy.mjs";
+import proxy from "../api/proxy.mjs";
 
 const site = "https://example.test";
 const url = site + "/api/v1/me/photos?test=1";

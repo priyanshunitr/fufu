@@ -51,7 +51,7 @@
     "web": "vite",
     "package:web": "npm run build:web && node scripts/package-web.mjs",
     "build:web": "vite build",
-    "build:vercel": "vite build --outDir vercel/public && node scripts/copy-icon-license.mjs",
+    "build:vercel": "npm run build:web && node scripts/copy-icon-license.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
     "test:web": "node --test tests/web/*.test.mjs",
